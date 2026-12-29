@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="synGrad" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#00D9FF" />
+      <stop offset="52%" stop-color="#6E5BFF" />
+      <stop offset="100%" stop-color="#D938FF" />
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="2.2" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="#040316" />
+  <g filter="url(#glow)" stroke="url(#synGrad)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M32 10 C39 20 39 30 32 39 C25 30 25 20 32 10 Z" />
+    <path d="M32 39 C22 33 14 25 14 17 C22 17 28 24 32 39 Z" />
+    <path d="M32 39 C42 33 50 25 50 17 C42 17 36 24 32 39 Z" />
+    <path d="M13 42 C13 36 21 36 32 42 C43 48 51 48 51 42 C51 36 43 36 32 42 C21 48 13 48 13 42 Z" />
+  </g>
+  <circle cx="32" cy="10" r="2.2" fill="#00D9FF" />
+  <circle cx="14" cy="17" r="2" fill="#00D9FF" />
+  <circle cx="50" cy="17" r="2" fill="#D938FF" />
+  <circle cx="32" cy="42" r="2.6" fill="#F4F7FF" />
+  <circle cx="13" cy="42" r="1.8" fill="#00D9FF" />
+  <circle cx="51" cy="42" r="1.8" fill="#D938FF" />
+</svg>
