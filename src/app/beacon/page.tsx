@@ -6,7 +6,6 @@ import { ArrowUpRight, Loader2, X } from "lucide-react";
 import {
   collection,
   onSnapshot,
-  orderBy,
   query,
   where,
 } from "firebase/firestore";
@@ -16,7 +15,7 @@ import { BeaconTowerArt } from "@/components/SectionArt";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { getFirebaseClient } from "@/lib/firebase-client";
 import type { ClubEvent } from "@/lib/types";
-import { cn } from "@/lib/utils";
+import { cn, sortByCreatedDesc } from "@/lib/utils";
 
 const FILTER_PILLS = [
   { id: "all", label: "All ✨" },
@@ -93,22 +92,23 @@ export default function BeaconPage() {
 
     const q = query(
       collection(services.db, "events"),
-      where("category", "==", "club_event"),
-      orderBy("createdAt", "desc")
+      where("category", "==", "club_event")
     );
 
     const unsub = onSnapshot(
       q,
       (snap) => {
-        setEvents(
-          snap.docs.map((d) => ({
-            id: d.id,
-            ...(d.data() as Omit<ClubEvent, "id">),
-          }))
-        );
+        const docs = snap.docs.map((d) => ({
+          id: d.id,
+          ...(d.data() as Omit<ClubEvent, "id">),
+        }));
+        setEvents(sortByCreatedDesc(docs));
         setLoading(false);
       },
-      () => setLoading(false)
+      (err) => {
+        console.error("[beacon] Failed loading events:", err);
+        setLoading(false);
+      }
     );
 
     return () => unsub();

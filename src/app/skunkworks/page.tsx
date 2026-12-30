@@ -6,7 +6,6 @@ import { ArrowUpRight, Loader2 } from "lucide-react";
 import {
   collection,
   onSnapshot,
-  orderBy,
   query,
   where,
 } from "firebase/firestore";
@@ -18,7 +17,7 @@ import { getFirebaseClient } from "@/lib/firebase-client";
 import { parseTinkercadUrl } from "@/lib/tinkercad";
 import { skunkworksSchema } from "@/lib/validation";
 import type { SkunkworksPayload, SubmissionDoc } from "@/lib/types";
-import { cn, formatShortDate } from "@/lib/utils";
+import { cn, formatShortDate, sortByCreatedDesc } from "@/lib/utils";
 
 export default function SkunkworksPage() {
   const { isConfigured, user, getIdToken } = useAuth();
@@ -35,9 +34,14 @@ export default function SkunkworksPage() {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submittedId, setSubmittedId] = useState<string | null>(null);
+  const [submittedSnapshot, setSubmittedSnapshot] = useState<SkunkworksPayload | null>(null);
 
   const [featured, setFeatured] = useState<SubmissionDoc<SkunkworksPayload>[]>([]);
   const [featuredLoading, setFeaturedLoading] = useState(true);
+
+  const [myIdeas, setMyIdeas] = useState<SubmissionDoc<SkunkworksPayload>[]>([]);
+  const [myIdeasLoading, setMyIdeasLoading] = useState(true);
+  const [myIdeasError, setMyIdeasError] = useState<string | null>(null);
 
   useEffect(() => {
     const services = getFirebaseClient();
@@ -49,26 +53,68 @@ export default function SkunkworksPage() {
     const q = query(
       collection(services.db, "submissions"),
       where("type", "==", "skunkworks"),
-      where("published", "==", true),
-      orderBy("createdAt", "desc")
+      where("published", "==", true)
     );
 
     const unsub = onSnapshot(
       q,
       (snap) => {
-        setFeatured(
-          snap.docs.map((d) => ({
-            id: d.id,
-            ...(d.data() as Omit<SubmissionDoc<SkunkworksPayload>, "id">),
-          }))
-        );
+        const docs = snap.docs.map((d) => ({
+          id: d.id,
+          ...(d.data() as Omit<SubmissionDoc<SkunkworksPayload>, "id">),
+        }));
+        setFeatured(sortByCreatedDesc(docs));
         setFeaturedLoading(false);
       },
-      () => setFeaturedLoading(false)
+      (err) => {
+        console.error("[skunkworks] Failed loading featured ideas:", err);
+        setFeaturedLoading(false);
+      }
     );
 
     return () => unsub();
   }, []);
+
+  useEffect(() => {
+    if (!user) {
+      setMyIdeas([]);
+      setMyIdeasLoading(false);
+      return;
+    }
+    const services = getFirebaseClient();
+    if (!services) {
+      setMyIdeasLoading(false);
+      return;
+    }
+
+    // Index-free single-field query — filter section & sort newest-first in JS
+    const q = query(
+      collection(services.db, "submissions"),
+      where("userId", "==", user.uid)
+    );
+
+    const unsub = onSnapshot(
+      q,
+      (snap) => {
+        const docs = snap.docs
+          .map((d) => ({
+            id: d.id,
+            ...(d.data() as Omit<SubmissionDoc<SkunkworksPayload>, "id">),
+          }))
+          .filter((d) => d.type === "skunkworks");
+        setMyIdeas(sortByCreatedDesc(docs));
+        setMyIdeasError(null);
+        setMyIdeasLoading(false);
+      },
+      (err) => {
+        console.error("[skunkworks] Failed loading your ideas:", err);
+        setMyIdeasError(err.message || "Could not load your submitted ideas.");
+        setMyIdeasLoading(false);
+      }
+    );
+
+    return () => unsub();
+  }, [user]);
 
   const resetForm = () => {
     setIdeaPitch("");
@@ -80,6 +126,7 @@ export default function SkunkworksPage() {
     setFieldErrors({});
     setSubmitError(null);
     setSubmittedId(null);
+    setSubmittedSnapshot(null);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -141,6 +188,7 @@ export default function SkunkworksPage() {
         return;
       }
 
+      setSubmittedSnapshot(parsed.data);
       setSubmittedId(String(data.id || "submitted"));
     } catch {
       setSubmitError("Could not reach the server. Please try again.");
@@ -191,17 +239,50 @@ export default function SkunkworksPage() {
 
         {activeTab === "submit" ? (
           submittedId ? (
-            <StudioCard accent="magenta" lift={false} className="p-7 space-y-4">
-              <h2 className="font-display text-xl font-bold text-[#F4F6FC]">
-                Got it! Your bot idea is in 🤖
-              </h2>
+            <StudioCard accent="magenta" lift={false} className="p-7 space-y-5">
+              <div className="space-y-1">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FBBF24]/15 border border-[#FBBF24]/40 px-2.5 py-0.5 text-[11px] font-semibold text-[#FBBF24]">
+                  ⏳ Pending review
+                </span>
+                <h2 className="font-display text-xl font-bold text-[#F4F6FC] pt-1">
+                  {submittedSnapshot?.ideaPitch || "Idea submitted"}
+                </h2>
+                <p className="text-xs text-[#9CA6C4]">
+                  🛠️ Skunkworks · Reference: {submittedId}
+                </p>
+              </div>
+
+              {submittedSnapshot && (
+                <div className="rounded-xl border border-white/[0.09] bg-white/[0.03] p-4 space-y-2 text-sm">
+                  <p className="text-[#E8ECFA] leading-relaxed">
+                    <strong className="text-[#F4F6FC]">Problem:</strong> {submittedSnapshot.problemStatement}
+                  </p>
+                  <p className="text-[#B8C0DC] text-xs leading-relaxed">
+                    <strong className="text-[#F4F6FC]">How it works:</strong> {submittedSnapshot.howItWorks}
+                  </p>
+                  <p className="text-[#B8C0DC] text-xs">
+                    <strong className="text-[#F4F6FC]">Hardware:</strong> {submittedSnapshot.roughHardware}
+                  </p>
+                  {submittedSnapshot.tinkercadUrl && (
+                    <a
+                      href={submittedSnapshot.tinkercadUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-xs font-medium text-[#E81CFF] hover:underline"
+                    >
+                      Open on Tinkercad
+                      <ArrowUpRight className="h-3 w-3" />
+                    </a>
+                  )}
+                </div>
+              )}
+
               <p className="text-sm text-[#A8B0C8] leading-relaxed">
-                Sent! Check <strong className="text-[#F4F6FC]">My Submissions</strong> in your dashboard for Mentor feedback, status updates, and SynapStars once approved.
+                Saved to Firestore! Check <strong className="text-[#F4F6FC]">My Submissions</strong> in your dashboard (or below on this page) for Mentor feedback, status updates, and SynapStars once approved.
               </p>
-              <p className="text-xs text-[#7D85A0]">Reference: {submittedId}</p>
               <div className="flex flex-wrap gap-3 pt-1">
                 <Link href="/home#my-submissions" className="btn-primary">
-                  Track status
+                  Open Dashboard → My Submissions
                 </Link>
                 <button type="button" onClick={resetForm} className="btn-secondary">
                   Pitch another
@@ -402,6 +483,77 @@ export default function SkunkworksPage() {
               );
             })}
           </div>
+        )}
+
+        {/* Author-only list so submitted pending ideas stay visible after refresh */}
+        {user && (
+          <section className="space-y-4 pt-4 border-t border-white/[0.08]">
+            <div className="flex items-baseline justify-between gap-2">
+              <h2 className="font-display text-xl font-bold text-[#F4F6FC]">
+                Your Submitted Ideas ({myIdeas.length})
+              </h2>
+              <Link href="/home#my-submissions" className="text-xs text-[#E81CFF] hover:underline">
+                View all in Dashboard
+              </Link>
+            </div>
+
+            {myIdeasError ? (
+              <StudioCard accent="magenta" lift={false} className="p-5 border-rose-400/30 bg-rose-500/[0.08] text-xs text-rose-200">
+                Could not load your ideas: {myIdeasError}
+              </StudioCard>
+            ) : myIdeasLoading ? (
+              <StudioCard accent="magenta" lift={false} className="p-5 animate-pulse space-y-2">
+                <div className="h-4 w-1/3 rounded bg-white/[0.06]" />
+                <div className="h-4 w-2/3 rounded bg-white/[0.04]" />
+              </StudioCard>
+            ) : myIdeas.length === 0 ? (
+              <StudioCard accent="magenta" lift={false} className="p-5 text-sm text-[#A8B0C8]">
+                You haven&apos;t pitched any Skunkworks ideas yet.
+              </StudioCard>
+            ) : (
+              <StudioCard accent="magenta" lift={false} className="divide-y divide-white/[0.08]">
+                {myIdeas.map((item) => (
+                  <article key={item.id} className="p-5 space-y-1.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span className="text-[#9CA6C4]">
+                        🛠️ Skunkworks · {formatShortDate(item.createdAt)}
+                      </span>
+                      <span
+                        className={cn(
+                          "font-semibold",
+                          item.status === "approved"
+                            ? "text-[#34D399]"
+                            : item.status === "needs_revision"
+                              ? "text-rose-300"
+                              : "text-[#FBBF24]"
+                        )}
+                      >
+                        {item.status === "approved"
+                          ? `✅ Approved (+${item.starsAwarded} stars)`
+                          : item.status === "needs_revision"
+                            ? "Changes requested"
+                            : "⏳ Pending review"}
+                      </span>
+                    </div>
+                    <h3 className="text-base font-semibold text-[#F4F6FC]">
+                      {item.payload.ideaPitch}
+                    </h3>
+                    <p className="text-xs text-[#A8B0C8] leading-relaxed">
+                      {item.payload.problemStatement}
+                    </p>
+                    <p className="text-xs text-[#788096]">
+                      Hardware: <span className="text-[#B8C0DC]">{item.payload.roughHardware}</span>
+                    </p>
+                    {item.feedback && (
+                      <p className="text-xs text-[#E8ECFA] pt-1">
+                        <strong>Team note:</strong> {item.feedback}
+                      </p>
+                    )}
+                  </article>
+                ))}
+              </StudioCard>
+            )}
+          </section>
         )}
       </div>
     </AppShell>

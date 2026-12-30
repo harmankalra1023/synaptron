@@ -7,7 +7,6 @@ import { ArrowUpRight } from "lucide-react";
 import {
   collection,
   onSnapshot,
-  orderBy,
   query,
   where,
 } from "firebase/firestore";
@@ -24,7 +23,7 @@ import type {
   SubmissionDoc,
   UnchartedPayload,
 } from "@/lib/types";
-import { cn, formatShortDate, getStarTier } from "@/lib/utils";
+import { cn, formatShortDate, getStarTier, sortByCreatedDesc } from "@/lib/utils";
 
 const AVATAR_CLUSTER = [
   { init: "DD", bg: "linear-gradient(135deg,#00F2FE,#7C3AED)" },
@@ -54,6 +53,8 @@ export default function HomePage() {
   const [subsLoading, setSubsLoading] = useState(true);
   const [myDoubts, setMyDoubts] = useState<DoubtDoc[]>([]);
   const [doubtsLoading, setDoubtsLoading] = useState(true);
+  const [subsError, setSubsError] = useState<string | null>(null);
+  const [doubtsError, setDoubtsError] = useState<string | null>(null);
   const [seenMap, setSeenMap] = useState<Record<string, string>>({});
 
   const tier = getStarTier(synapStars);
@@ -99,42 +100,48 @@ export default function HomePage() {
 
     const qSubs = query(
       collection(services.db, "submissions"),
-      where("userId", "==", user.uid),
-      orderBy("createdAt", "desc")
+      where("userId", "==", user.uid)
     );
 
     const unsubSubs = onSnapshot(
       qSubs,
       (snap) => {
-        setMySubmissions(
-          snap.docs.map((doc) => ({
-            id: doc.id,
-            ...(doc.data() as Omit<SubmissionDoc, "id">),
-          }))
-        );
+        const docs = snap.docs.map((doc) => ({
+          id: doc.id,
+          ...(doc.data() as Omit<SubmissionDoc, "id">),
+        }));
+        setMySubmissions(sortByCreatedDesc(docs));
+        setSubsError(null);
         setSubsLoading(false);
       },
-      () => setSubsLoading(false)
+      (err) => {
+        console.error("[home] Failed loading submissions:", err);
+        setSubsError(err.message || "Could not load your submissions right now.");
+        setSubsLoading(false);
+      }
     );
 
     const qDoubts = query(
       collection(services.db, "doubts"),
-      where("userId", "==", user.uid),
-      orderBy("createdAt", "desc")
+      where("userId", "==", user.uid)
     );
 
     const unsubDoubts = onSnapshot(
       qDoubts,
       (snap) => {
-        setMyDoubts(
-          snap.docs.map((doc) => ({
-            id: doc.id,
-            ...(doc.data() as Omit<DoubtDoc, "id">),
-          }))
-        );
+        const docs = snap.docs.map((doc) => ({
+          id: doc.id,
+          ...(doc.data() as Omit<DoubtDoc, "id">),
+        }));
+        setMyDoubts(sortByCreatedDesc(docs));
+        setDoubtsError(null);
         setDoubtsLoading(false);
       },
-      () => setDoubtsLoading(false)
+      (err) => {
+        console.error("[home] Failed loading doubts:", err);
+        setDoubtsError(err.message || "Could not load your doubts right now.");
+        setDoubtsLoading(false);
+      }
     );
 
     return () => {
@@ -512,6 +519,10 @@ export default function HomePage() {
             <StudioCard accent="cyan" lift={false} className="p-6 text-sm text-[#B8C0DC]">
               Sign in with your college email to see your submitted ideas and star rewards.
             </StudioCard>
+          ) : subsError ? (
+            <StudioCard accent="cyan" lift={false} className="p-6 border-rose-400/30 bg-rose-500/[0.08] text-sm text-rose-200">
+              Could not load your submissions: {subsError}
+            </StudioCard>
           ) : subsLoading ? (
             <StudioCard accent="cyan" lift={false} className="p-6 animate-pulse space-y-2">
               <div className="h-4 w-1/3 rounded bg-white/[0.06]" />
@@ -614,6 +625,10 @@ export default function HomePage() {
           {!user ? (
             <StudioCard accent="violet" lift={false} className="p-6 text-sm text-[#B8C0DC]">
               Sign in with your college email to view your doubts, workshop suggestions, and live replies.
+            </StudioCard>
+          ) : doubtsError ? (
+            <StudioCard accent="violet" lift={false} className="p-6 border-rose-400/30 bg-rose-500/[0.08] text-sm text-rose-200">
+              Could not load your doubts: {doubtsError}
             </StudioCard>
           ) : doubtsLoading ? (
             <StudioCard accent="violet" lift={false} className="p-6 animate-pulse space-y-2">

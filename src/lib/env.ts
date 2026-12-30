@@ -72,12 +72,16 @@ export function getAllowedCollegeDomain(): string {
 export function getAdminEmailsServer(): string[] {
   const raw =
     process.env.ADMIN_EMAILS ||
+    process.env.OWNER_EMAIL ||
     process.env.NEXT_PUBLIC_OWNER_EMAIL ||
     "harmankalra1.0.5@gmail.com";
   const parsed = raw
     .split(",")
     .map((e) => e.trim().toLowerCase())
     .filter(Boolean);
+  if (process.env.OWNER_EMAIL?.trim()) {
+    parsed.push(process.env.OWNER_EMAIL.trim().toLowerCase());
+  }
   if (!parsed.includes(OWNER_EMAIL)) {
     parsed.push(OWNER_EMAIL);
   }
@@ -112,6 +116,12 @@ export function isEmailAllowedForDomain(
 
 export function getAppUrl(): string {
   return (process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000")
+    .trim()
+    .replace(/\/+$/, "");
+}
+
+export function getAdminSiteUrl(): string {
+  return (process.env.NEXT_PUBLIC_ADMIN_SITE_URL || "http://localhost:3001")
     .trim()
     .replace(/\/+$/, "");
 }

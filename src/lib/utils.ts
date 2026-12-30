@@ -101,6 +101,27 @@ export function getStarTier(stars: number): StarTier {
   };
 }
 
+export function toEpochMs(value: unknown): number {
+  if (!value) return Date.now();
+  if (value instanceof Date) return value.getTime();
+  if (typeof value === "number") return value;
+  if (typeof value === "string") {
+    const ms = new Date(value).getTime();
+    return Number.isNaN(ms) ? 0 : ms;
+  }
+  if (typeof value === "object" && value !== null) {
+    const obj = value as { toDate?: () => Date; seconds?: number; _seconds?: number };
+    if (typeof obj.toDate === "function") return obj.toDate().getTime();
+    if (typeof obj.seconds === "number") return obj.seconds * 1000;
+    if (typeof obj._seconds === "number") return obj._seconds * 1000;
+  }
+  return 0;
+}
+
+export function sortByCreatedDesc<T extends { createdAt?: unknown }>(items: T[]): T[] {
+  return [...items].sort((a, b) => toEpochMs(b.createdAt) - toEpochMs(a.createdAt));
+}
+
 export function shortenUid(uid: string): string {
   if (!uid) return "—";
   if (uid.length <= 10) return uid;

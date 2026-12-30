@@ -8,6 +8,7 @@ import { ChevronDown, LogOut, Menu, Search, X } from "lucide-react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { AnimatedCounter } from "@/components/AnimatedCounter";
 import { GlobalSearchModal } from "@/components/GlobalSearchModal";
+import { getAdminSiteUrl } from "@/lib/env";
 import { cn, getInitials, shortenUid } from "@/lib/utils";
 
 const NAV_LINKS = [
@@ -195,17 +196,27 @@ export function Navbar() {
                           Dashboard &amp; Stars
                         </Link>
                         {isMentorOrAdmin && (
-                          <Link
-                            href="/admin"
-                            className="flex items-center justify-between rounded-xl px-3 py-2 text-xs font-medium text-[#00F2FE] hover:bg-[#00F2FE]/10"
-                          >
-                            <span>{isAdmin ? "Admin Panel" : "Mentor Queue"}</span>
-                            {pendingCount > 0 && (
-                              <span className="rounded-full bg-[#E81CFF]/25 px-1.5 py-0.5 text-[10px] text-[#F5A8FF]">
-                                {pendingCount}
-                              </span>
-                            )}
-                          </Link>
+                          <>
+                            <Link
+                              href="/admin"
+                              className="flex items-center justify-between rounded-xl px-3 py-2 text-xs font-medium text-[#00F2FE] hover:bg-[#00F2FE]/10"
+                            >
+                              <span>{isAdmin ? "Admin Panel" : "Mentor Queue"}</span>
+                              {pendingCount > 0 && (
+                                <span className="rounded-full bg-[#E81CFF]/25 px-1.5 py-0.5 text-[10px] text-[#F5A8FF]">
+                                  {pendingCount}
+                                </span>
+                              )}
+                            </Link>
+                            <a
+                              href={getAdminSiteUrl()}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="flex items-center justify-between rounded-xl px-3 py-2 text-xs font-medium text-[#E8ECFA] hover:bg-white/[0.06] hover:text-[#00F2FE]"
+                            >
+                              <span>Open Admin Portal ↗</span>
+                            </a>
+                          </>
                         )}
                       </div>
 
@@ -265,13 +276,23 @@ export function Navbar() {
                 );
               })}
               {isMentorOrAdmin && (
-                <Link
-                  href="/admin"
-                  className="col-span-2 flex items-center justify-between rounded-xl border border-[#7C3AED]/45 bg-[#7C3AED]/15 px-3.5 py-2.5 text-sm font-medium text-[#E9D5FF]"
-                >
-                  <span>{isAdmin ? "Admin Panel" : "Mentor Queue"}</span>
-                  {pendingCount > 0 && <span className="text-xs">{pendingCount}</span>}
-                </Link>
+                <>
+                  <Link
+                    href="/admin"
+                    className="col-span-2 flex items-center justify-between rounded-xl border border-[#7C3AED]/45 bg-[#7C3AED]/15 px-3.5 py-2.5 text-sm font-medium text-[#E9D5FF]"
+                  >
+                    <span>{isAdmin ? "Admin Panel" : "Mentor Queue"}</span>
+                    {pendingCount > 0 && <span className="text-xs">{pendingCount}</span>}
+                  </Link>
+                  <a
+                    href={getAdminSiteUrl()}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="col-span-2 flex items-center justify-between rounded-xl border border-[#00F2FE]/35 bg-[#00F2FE]/10 px-3.5 py-2.5 text-sm font-medium text-[#00F2FE]"
+                  >
+                    <span>Open Admin Portal ↗</span>
+                  </a>
+                </>
               )}
             </div>
 

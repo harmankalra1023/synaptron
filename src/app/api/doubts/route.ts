@@ -22,36 +22,38 @@ export async function GET(request: Request) {
     const col = admin.db.collection("doubts");
     const snap = auth.isMentorOrAdmin
       ? await col.orderBy("createdAt", "desc").limit(100).get()
-      : await col
-          .where("userId", "==", auth.token.uid)
-          .orderBy("createdAt", "desc")
-          .limit(50)
-          .get();
+      : await col.where("userId", "==", auth.token.uid).limit(50).get();
 
-    const doubts = snap.docs.map((doc) => {
-      const d = doc.data();
-      return {
-        id: doc.id,
-        userId: String(d.userId || ""),
-        userEmail: String(d.userEmail || ""),
-        userName: String(d.userName || "Student"),
-        question: String(d.question || ""),
-        category: typeof d.category === "string" ? d.category : "general",
-        status:
-          d.status === "answered"
-            ? "answered"
-            : d.status === "in_progress"
-              ? "in_progress"
-              : "pending",
-        answer: typeof d.answer === "string" ? d.answer : "",
-        answeredByName:
-          typeof d.answeredByName === "string" ? d.answeredByName : null,
-        publishedFaqId:
-          typeof d.publishedFaqId === "string" ? d.publishedFaqId : null,
-        createdAt: d.createdAt?.toDate?.()?.toISOString?.() ?? null,
-        answeredAt: d.answeredAt?.toDate?.()?.toISOString?.() ?? null,
-      };
-    });
+    const doubts = snap.docs
+      .map((doc) => {
+        const d = doc.data();
+        return {
+          id: doc.id,
+          userId: String(d.userId || ""),
+          userEmail: String(d.userEmail || ""),
+          userName: String(d.userName || "Student"),
+          question: String(d.question || ""),
+          category: typeof d.category === "string" ? d.category : "general",
+          status:
+            d.status === "answered"
+              ? "answered"
+              : d.status === "in_progress"
+                ? "in_progress"
+                : "pending",
+          answer: typeof d.answer === "string" ? d.answer : "",
+          answeredByName:
+            typeof d.answeredByName === "string" ? d.answeredByName : null,
+          publishedFaqId:
+            typeof d.publishedFaqId === "string" ? d.publishedFaqId : null,
+          createdAt: d.createdAt?.toDate?.()?.toISOString?.() ?? null,
+          answeredAt: d.answeredAt?.toDate?.()?.toISOString?.() ?? null,
+        };
+      })
+      .sort((a, b) => {
+        const ta = a.createdAt ? new Date(a.createdAt).getTime() : Date.now();
+        const tb = b.createdAt ? new Date(b.createdAt).getTime() : Date.now();
+        return tb - ta;
+      });
 
     return NextResponse.json({ ok: true, doubts });
   } catch (err) {
