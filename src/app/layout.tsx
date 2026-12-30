@@ -17,14 +17,14 @@ const spaceGrotesk = Space_Grotesk({
 });
 
 export const metadata: Metadata = {
-  title: "Synaptron — IIIT Raichur | Robotics · Research · Innovation",
+  title: "Synaptron — IIIT Raichur's Builder Club",
   description:
-    "Synaptron is the technical club of IIIT Raichur for innovation, robotics, research, and hackathons. Together, Let's Build Bigger!",
-  keywords: ["Synaptron", "IIIT Raichur", "Robotics", "Research", "Innovation", "Hackathons"],
+    "Where curious students at IIIT Raichur build robots, share research, and make cool stuff together.",
 };
 
 export const viewport: Viewport = {
-  themeColor: "#040316",
+  themeColor: "#060711",
+  colorScheme: "dark",
   width: "device-width",
   initialScale: 1,
 };
@@ -35,8 +35,15 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${spaceGrotesk.variable} dark`}>
-      <body className="font-sans bg-navy-950 text-ink-primary antialiased">
+    <html
+      lang="en"
+      className={`${inter.variable} ${spaceGrotesk.variable} dark`}
+      style={{ colorScheme: "dark", backgroundColor: "#060711" }}
+    >
+      <body
+        className="font-sans bg-[#060711] text-[#F4F6FC] antialiased"
+        style={{ backgroundColor: "#060711" }}
+      >
         <AuthProvider>{children}</AuthProvider>
       </body>
     </html>

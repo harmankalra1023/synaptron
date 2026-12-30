@@ -2,74 +2,78 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { motion, useReducedMotion } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
 import { collection, onSnapshot, orderBy, query } from "firebase/firestore";
 import { AppShell } from "@/components/AppShell";
-import { SpotlightCard } from "@/components/SpotlightCard";
+import { StudioCard } from "@/components/StudioCard";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { getFirebaseClient } from "@/lib/firebase-client";
 import type { ClubEvent } from "@/lib/types";
 
-function RadarPulse() {
-  const reduced = useReducedMotion();
+function EventItem({ event }: { event: ClubEvent }) {
   return (
-    <div className="relative h-20 w-20 mx-auto flex items-center justify-center" aria-hidden="true">
-      {[0, 1, 2].map((i) => (
-        <motion.span
-          key={i}
-          className="absolute inset-0 rounded-full border border-cyan-synapse/50"
-          initial={{ scale: 0.35, opacity: 0.65 }}
-          animate={
-            reduced
-              ? { scale: 0.4 + i * 0.28, opacity: 0.3 - i * 0.08 }
-              : { scale: [0.3, 1.15], opacity: [0.65, 0] }
-          }
-          transition={{
-            duration: 3.4,
-            delay: i * 1.1,
-            repeat: Infinity,
-            ease: "easeOut",
-          }}
-        />
-      ))}
-      <span className="h-2.5 w-2.5 rounded-full bg-cyan-synapse shadow-[0_0_12px_rgba(0,217,255,0.75)]" />
-    </div>
-  );
-}
-
-function EventRow({ event }: { event: ClubEvent }) {
-  return (
-    <article className="py-6 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+    <article className="p-6 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
       <div className="space-y-1.5 max-w-2xl">
-        <p className="text-xs text-cyan-synapse font-medium">
+        <p className="text-xs font-medium text-sky-400">
           {event.dateRange} · {event.locationMode}
         </p>
-        <h3 className="font-display text-lg font-semibold text-ink-primary">
+        <h3 className="font-display text-lg font-semibold text-[#F3F4F6]">
           {event.title}
         </h3>
-        <p className="text-sm text-ink-secondary leading-relaxed">
+        <p className="text-sm text-[#A1A7B8] leading-relaxed">
           {event.description}
         </p>
+        {event.mentorNotes && (
+          <p className="text-xs text-[#A1A7B8] pt-1">
+            <span className="font-medium text-[#F3F4F6]">Mentor note:</span>{" "}
+            {event.mentorNotes}
+          </p>
+        )}
+        {event.resourceLinks && event.resourceLinks.length > 0 && (
+          <div className="flex flex-wrap gap-3 pt-1">
+            {event.resourceLinks.map((rl) => (
+              <a
+                key={`${rl.label}-${rl.url}`}
+                href={rl.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-xs text-sky-400 hover:underline"
+              >
+                {rl.label}
+                <ArrowUpRight className="h-3 w-3" />
+              </a>
+            ))}
+          </div>
+        )}
       </div>
       {event.url && (
         <a
           href={event.url}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 text-sm font-medium text-cyan-synapse hover:underline shrink-0 pt-1"
+          className="btn-secondary text-xs py-1.5 px-3 shrink-0"
         >
-          See details
-          <ArrowUpRight className="h-4 w-4" />
+          Details
+          <ArrowUpRight className="h-3.5 w-3.5" />
         </a>
       )}
     </article>
   );
 }
 
+interface ArenaLinkDoc {
+  id: string;
+  title: string;
+  description: string;
+  url: string;
+  category: "hackathon" | "practice" | "competition";
+  pinned?: boolean;
+}
+
 export default function ArenaPage() {
   const { isAdmin } = useAuth();
   const [events, setEvents] = useState<ClubEvent[]>([]);
+  const [arenaLinks, setArenaLinks] = useState<ArenaLinkDoc[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -79,129 +83,165 @@ export default function ArenaPage() {
       return;
     }
 
-    const q = query(
-      collection(services.db, "events"),
-      orderBy("createdAt", "desc")
+    const q = query(collection(services.db, "events"), orderBy("createdAt", "desc"));
+    const unsubEvents = onSnapshot(
+      q,
+      (snap) => {
+        setEvents(
+          snap.docs.map((d) => ({
+            id: d.id,
+            ...(d.data() as Omit<ClubEvent, "id">),
+          }))
+        );
+        setLoading(false);
+      },
+      () => setLoading(false)
     );
 
-    const unsub = onSnapshot(
-      q,
+    const linksQ = query(collection(services.db, "arena_links"));
+    const unsubLinks = onSnapshot(
+      linksQ,
       (snap) => {
         const docs = snap.docs.map((d) => ({
           id: d.id,
-          ...(d.data() as Omit<ClubEvent, "id">),
+          ...(d.data() as Omit<ArenaLinkDoc, "id">),
         }));
-        setEvents(docs);
-        setLoading(false);
+        docs.sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)));
+        setArenaLinks(docs);
       },
-      (err) => {
-        console.warn("[Arena] events listener warning:", err.message);
-        setLoading(false);
-      }
+      () => {}
     );
 
-    return () => unsub();
+    return () => {
+      unsubEvents();
+      unsubLinks();
+    };
   }, []);
 
-  const collegeHackathons = events.filter(
-    (e) => e.category === "college_hackathon"
-  );
-  const nationalHackathons = events.filter(
-    (e) => e.category === "national_hackathon"
-  );
+  const collegeHackathons = events.filter((e) => e.category === "college_hackathon");
+  const nationalHackathons = events.filter((e) => e.category === "national_hackathon");
 
   return (
     <AppShell>
-      <motion.div
-        initial={{ opacity: 0, y: 14 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.45 }}
-        className="space-y-14 max-w-4xl mx-auto"
-      >
-        <header className="space-y-2.5">
-          <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-ink-primary">
-            Arena
+      <div className="space-y-10 max-w-4xl mx-auto">
+        <header className="space-y-2 border-b border-white/[0.08] pb-5">
+          <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#F4F6FC] flex items-center gap-2.5">
+            <span aria-hidden="true">🏆</span>
+            <span>Arena</span>
           </h1>
-          <p className="text-sm sm:text-base text-ink-secondary max-w-xl">
-            Find hackathons at IIIT Raichur and across India.
+          <p className="text-sm sm:text-base text-[#A8B0C8] max-w-2xl">
+            Coding battles, problem sprints, and quick links to live hackathons via HackathonFinder.
           </p>
         </header>
 
-        {/* College Hackathons */}
-        <section className="space-y-5">
-          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-white/[0.08] pb-3">
-            <h2 className="font-display text-xl sm:text-2xl font-semibold text-ink-primary">
+        <section className="space-y-4">
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 className="font-display text-xl font-bold text-[#F4F6FC]">
               College Hackathons
             </h2>
             {isAdmin && (
-              <Link
-                href="/admin?tab=events"
-                className="text-xs font-medium text-[#E040FB] hover:underline"
-              >
-                + Add hackathon
+              <Link href="/admin?tab=events" className="text-xs font-medium text-[#00F2FE] hover:underline">
+                Manage events
               </Link>
             )}
           </div>
 
           {loading ? (
-            <p className="py-8 text-center text-sm text-ink-secondary">
-              Checking dates…
-            </p>
-          ) : collegeHackathons.length === 0 ? (
-            <div className="py-10 text-center space-y-4">
-              <RadarPulse />
-              <p className="text-sm sm:text-base text-ink-secondary max-w-md mx-auto">
-                Nothing scheduled yet. We&apos;ll post dates here as soon as
-                they&apos;re announced.
-              </p>
+            <div className="surface-card rounded-2xl p-6 space-y-2 animate-pulse">
+              <div className="h-4 w-1/3 rounded bg-white/[0.06]" />
+              <div className="h-4 w-2/3 rounded bg-white/[0.04]" />
             </div>
+          ) : collegeHackathons.length === 0 ? (
+            <StudioCard accent="amber" lift={false} className="p-9 text-center space-y-2">
+              <p className="text-2xl" aria-hidden="true">⏳</p>
+              <p className="text-base font-semibold text-[#F4F6FC]">
+                No upcoming college hackathons right now — check back soon!
+              </p>
+              <p className="text-sm text-[#A8B0C8]">
+                Dates and registration links will pop up here as soon as we announce the next one.
+              </p>
+            </StudioCard>
           ) : (
-            <div className="divide-y divide-white/[0.08]">
+            <div className="surface-card rounded-2xl divide-y divide-white/[0.08]">
               {collegeHackathons.map((event) => (
-                <EventRow key={event.id} event={event} />
+                <EventItem key={event.id} event={event} />
               ))}
             </div>
           )}
         </section>
 
-        {/* Across India */}
-        <section className="space-y-5">
-          <h2 className="font-display text-xl sm:text-2xl font-semibold text-ink-primary border-b border-white/[0.08] pb-3">
-            Across India
+        <section className="space-y-4">
+          <h2 className="font-display text-xl font-bold text-[#F4F6FC]">
+            National Hackathons
           </h2>
 
-          <SpotlightCard accent="cyan" tilt={false}>
-            <a
-              href="https://hackathonfinder.in"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="group flex flex-col sm:flex-row sm:items-center justify-between gap-6 p-7 sm:p-8"
-            >
-              <div className="space-y-2 max-w-lg">
-                <h3 className="font-display text-2xl font-semibold text-ink-primary">
-                  HackathonFinder
-                </h3>
-                <p className="text-sm sm:text-base text-ink-secondary leading-relaxed">
-                  Looking for hackathons outside campus? Browse upcoming
-                  national competitions on HackathonFinder.
-                </p>
+          <a
+            href="https://hackathonfinder.in"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="block"
+          >
+            <StudioCard accent="amber" className="p-6 sm:p-7">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+                <div className="space-y-1.5 max-w-xl">
+                  <h3 className="font-display text-lg sm:text-xl font-bold text-[#F4F6FC] flex items-center gap-2">
+                    <span aria-hidden="true">🚀</span>
+                    <span>Connect to HackathonFinder</span>
+                  </h3>
+                  <p className="text-sm text-[#A8B0C8] leading-relaxed">
+                    Hunting for competitions outside campus? Browse live national hackathons across India on hackathonfinder.in.
+                  </p>
+                </div>
+                <span className="btn-primary shrink-0">
+                  Visit HackathonFinder
+                  <ArrowUpRight className="h-4 w-4" />
+                </span>
               </div>
-              <span className="btn-synapse shrink-0">
-                Visit HackathonFinder
-                <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-              </span>
-            </a>
-          </SpotlightCard>
+            </StudioCard>
+          </a>
+
+          {arenaLinks.length > 0 && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+              {arenaLinks
+                .filter((l) => !l.url.includes("hackathonfinder.in"))
+                .map((link) => (
+                  <a
+                    key={link.id}
+                    href={link.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block"
+                  >
+                    <StudioCard accent="cyan" className="p-5 h-full">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="space-y-1">
+                          <p className="text-[11px] uppercase tracking-wider text-[#00F2FE]/80 font-medium">
+                            {link.category}
+                          </p>
+                          <h3 className="font-display text-base font-bold text-[#F4F6FC]">
+                            {link.title}
+                          </h3>
+                          <p className="text-xs text-[#A8B0C8] leading-relaxed">
+                            {link.description}
+                          </p>
+                        </div>
+                        <ArrowUpRight className="h-4 w-4 text-[#A8B0C8] shrink-0" />
+                      </div>
+                    </StudioCard>
+                  </a>
+                ))}
+            </div>
+          )}
 
           {!loading && nationalHackathons.length > 0 && (
-            <div className="divide-y divide-white/[0.08]">
+            <div className="surface-card rounded-2xl divide-y divide-white/[0.08]">
               {nationalHackathons.map((event) => (
-                <EventRow key={event.id} event={event} />
+                <EventItem key={event.id} event={event} />
               ))}
             </div>
           )}
         </section>
-      </motion.div>
+      </div>
     </AppShell>
   );
 }

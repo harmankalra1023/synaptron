@@ -7,12 +7,23 @@ import {
   isAdminEmailServer,
   isEmailAllowedForDomain,
 } from "@/lib/env";
+import type { UserRole } from "@/lib/types";
+
+const ROLE_RANK: Record<UserRole, number> = {
+  student: 1,
+  mentor: 2,
+  admin: 3,
+  owner: 4,
+};
 
 export interface AuthCheckSuccess {
   ok: true;
   token: DecodedIdToken;
   email: string;
+  role: UserRole;
+  isPrimaryOwner: boolean;
   isAdmin: boolean;
+  isMentorOrAdmin: boolean;
 }
 
 export interface AuthCheckFailure {
@@ -22,7 +33,12 @@ export interface AuthCheckFailure {
 
 export async function verifyRequestUser(
   request: Request,
-  options?: { requireAdmin?: boolean; enforceDomain?: boolean }
+  options?: {
+    requireAdmin?: boolean;
+    requireMentor?: boolean;
+    minRole?: UserRole;
+    enforceDomain?: boolean;
+  }
 ): Promise<AuthCheckSuccess | AuthCheckFailure> {
   const admin = getFirebaseAdmin();
   if (!admin) {
@@ -30,7 +46,7 @@ export async function verifyRequestUser(
       ok: false,
       response: NextResponse.json(
         {
-          error: "Server authentication is not configured yet.",
+          error: "Server sign-in is not set up yet.",
           missingKeys: getMissingAdminFirebaseKeys(),
         },
         { status: 503 }
@@ -43,7 +59,7 @@ export async function verifyRequestUser(
     return {
       ok: false,
       response: NextResponse.json(
-        { error: "Authentication required. Missing bearer token." },
+        { error: "Please sign in first to continue." },
         { status: 401 }
       ),
     };
@@ -54,7 +70,7 @@ export async function verifyRequestUser(
     return {
       ok: false,
       response: NextResponse.json(
-        { error: "Authentication required. Empty token." },
+        { error: "Please sign in first to continue." },
         { status: 401 }
       ),
     };
@@ -67,7 +83,7 @@ export async function verifyRequestUser(
     return {
       ok: false,
       response: NextResponse.json(
-        { error: "Invalid or expired session token. Please sign in again." },
+        { error: "Your session expired. Please sign in again." },
         { status: 401 }
       ),
     };
@@ -78,28 +94,58 @@ export async function verifyRequestUser(
     return {
       ok: false,
       response: NextResponse.json(
-        { error: "Verified email address is required." },
+        { error: "A verified email address is required." },
         { status: 403 }
       ),
     };
   }
 
-  const isAdmin = isAdminEmailServer(email) && decoded.email_verified === true;
+  const isPrimaryOwner =
+    isAdminEmailServer(email) && decoded.email_verified === true;
 
-  if (options?.requireAdmin && !isAdmin) {
+  // Read authoritative role from Firestore users/{uid} (never trust client claims!)
+  let role: UserRole = isPrimaryOwner ? "owner" : "student";
+  if (!isPrimaryOwner && decoded.email_verified === true) {
+    try {
+      const userSnap = await admin.db.collection("users").doc(decoded.uid).get();
+      if (userSnap.exists) {
+        const storedRole = userSnap.data()?.role;
+        if (storedRole === "owner" || storedRole === "admin" || storedRole === "mentor") {
+          role = storedRole;
+        }
+      }
+    } catch (err) {
+      console.warn("[auth-server] Failed reading role doc:", err);
+    }
+  }
+
+  const isAdmin = role === "admin" || role === "owner";
+  const isMentorOrAdmin = role === "mentor" || role === "admin" || role === "owner";
+
+  const requiredRole: UserRole | null = options?.minRole
+    ? options.minRole
+    : options?.requireAdmin
+      ? "admin"
+      : options?.requireMentor
+        ? "mentor"
+        : null;
+
+  if (requiredRole && ROLE_RANK[role] < ROLE_RANK[requiredRole]) {
     return {
       ok: false,
       response: NextResponse.json(
         {
           error:
-            "Access restricted. Verified Synaptron owner credentials are required.",
+            requiredRole === "admin"
+              ? "Admin access is required for this action."
+              : "Mentor or Admin access is required for this action.",
         },
         { status: 403 }
       ),
     };
   }
 
-  if (options?.enforceDomain !== false && !isAdmin) {
+  if (options?.enforceDomain !== false && !isPrimaryOwner && !isAdmin) {
     if (!decoded.email_verified) {
       return {
         ok: false,
@@ -128,6 +174,9 @@ export async function verifyRequestUser(
     ok: true,
     token: decoded,
     email,
+    role,
+    isPrimaryOwner,
     isAdmin,
+    isMentorOrAdmin,
   };
 }

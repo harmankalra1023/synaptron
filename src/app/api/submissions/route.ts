@@ -1,9 +1,10 @@
+export const runtime = "nodejs";
+
 import { NextResponse } from "next/server";
 import { FieldValue } from "firebase-admin/firestore";
 import { verifyRequestUser } from "@/lib/auth-server";
 import { getFirebaseAdmin } from "@/lib/firebase-admin";
 import { submissionRequestSchema } from "@/lib/validation";
-import { sendSubmissionNotification } from "@/lib/mailer";
 import { parseTinkercadUrl } from "@/lib/tinkercad";
 
 export async function POST(request: Request) {
@@ -72,21 +73,10 @@ export async function POST(request: Request) {
     reviewedBy: null,
   });
 
-  // Email notification MUST NOT fail the submission if SMTP/Resend isn't configured
-  const mailResult = await sendSubmissionNotification({
-    submissionId: docRef.id,
-    type,
-    userName,
-    userEmail,
-    payload: sanitizedPayload,
-  });
-
   return NextResponse.json(
     {
       ok: true,
       id: docRef.id,
-      emailSent: mailResult.sent,
-      emailNote: mailResult.sent ? null : mailResult.reason || "Email skipped",
     },
     { status: 201 }
   );

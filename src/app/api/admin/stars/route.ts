@@ -1,3 +1,5 @@
+export const runtime = "nodejs";
+
 import { NextResponse } from "next/server";
 import { FieldValue } from "firebase-admin/firestore";
 import { verifyRequestUser } from "@/lib/auth-server";

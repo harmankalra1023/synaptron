@@ -31,9 +31,9 @@ export function TinkercadPreview({
   }
 
   return (
-    <div className="rounded-xl border border-white/[0.1] bg-navy-950/75 overflow-hidden">
+    <div className="rounded-lg border border-white/[0.1] bg-[#0B0D12] overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-b border-white/[0.08]">
-        <span className="text-xs font-medium text-ink-secondary">
+        <span className="text-xs font-medium text-[#A1A7B8]">
           Tinkercad preview
         </span>
         {parsed.openUrl && (
@@ -41,7 +41,7 @@ export function TinkercadPreview({
             href={parsed.openUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-xs font-medium text-cyan-synapse hover:underline"
+            className="inline-flex items-center gap-1 text-xs font-medium text-sky-400 hover:underline"
           >
             Open on Tinkercad
             <ArrowUpRight className="h-3.5 w-3.5" />
@@ -51,7 +51,7 @@ export function TinkercadPreview({
 
       {parsed.embedUrl ? (
         <div>
-          <div className={compact ? "aspect-[16/9] w-full bg-navy-950" : "aspect-[16/10] w-full bg-navy-950"}>
+          <div className={compact ? "aspect-[16/9] w-full bg-[#0B0D12]" : "aspect-[16/10] w-full bg-[#0B0D12]"}>
             <iframe
               src={parsed.embedUrl}
               title={title}
@@ -61,15 +61,15 @@ export function TinkercadPreview({
               allowFullScreen
             />
           </div>
-          <p className="px-4 py-2 text-xs text-[#7E8AA8] border-t border-white/[0.06]">
-            If this looks blank, your project might be private — tap{" "}
-            <strong className="text-ink-secondary">Open on Tinkercad</strong> above.
+          <p className="px-4 py-2 text-xs text-[#788096] border-t border-white/[0.06]">
+            If the embed looks blank, the design may be private — use{" "}
+            <strong className="text-[#A1A7B8]">Open on Tinkercad</strong> above.
           </p>
         </div>
       ) : (
-        <div className="p-4 text-xs text-ink-secondary">
-          Link verified. Use a <code className="text-cyan-synapse">/things/ID</code>{" "}
-          share link if you want the 3D preview right inside the page.
+        <div className="p-4 text-xs text-[#A1A7B8]">
+          Link verified. Use a <code className="text-sky-400">/things/ID</code>{" "}
+          share link to preview inline.
         </div>
       )}
     </div>

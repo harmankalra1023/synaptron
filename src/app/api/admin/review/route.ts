@@ -1,7 +1,10 @@
+export const runtime = "nodejs";
+
 import { NextResponse } from "next/server";
 import { FieldValue } from "firebase-admin/firestore";
 import { verifyRequestUser } from "@/lib/auth-server";
 import { getFirebaseAdmin } from "@/lib/firebase-admin";
+import { deriveLevel, writeAuditLog } from "@/lib/audit";
 import { adminReviewSchema } from "@/lib/validation";
 
 export async function POST(request: Request) {
@@ -85,10 +88,12 @@ export async function POST(request: Request) {
         if (appliedDelta !== 0) {
           tx.update(userRef, {
             synapStars: FieldValue.increment(appliedDelta),
+            level: deriveLevel(clampedNewBalance),
             updatedAt: FieldValue.serverTimestamp(),
           });
         }
       } else {
+        const initStars = Math.max(0, effectiveStars);
         tx.set(
           userRef,
           {
@@ -97,7 +102,8 @@ export async function POST(request: Request) {
             displayName: subData.userName || "Synaptron Member",
             photoURL: null,
             role: "student",
-            synapStars: Math.max(0, effectiveStars),
+            synapStars: initStars,
+            level: deriveLevel(initStars),
             createdAt: FieldValue.serverTimestamp(),
             updatedAt: FieldValue.serverTimestamp(),
           },
@@ -111,16 +117,31 @@ export async function POST(request: Request) {
             ? subData.payload?.title || "Uncharted submission"
             : subData.payload?.ideaPitch || "Skunkworks idea";
 
+        const reason =
+          previousStars === 0
+            ? `Approved: ${subTitle}`
+            : `Review adjustment (${previousStars} → ${effectiveStars}): ${subTitle}`;
+
         const txRef = admin.db.collection("starTransactions").doc();
         tx.set(txRef, {
           userId: targetUserId,
           submissionId,
           delta: appliedDelta,
-          reason:
-            previousStars === 0
-              ? `Approved: ${subTitle}`
-              : `Review adjustment (${previousStars} → ${effectiveStars}): ${subTitle}`,
+          reason,
           awardedBy: auth.email,
+          createdAt: FieldValue.serverTimestamp(),
+        });
+
+        const ledgerRef = admin.db.collection("synapstars_ledger").doc();
+        tx.set(ledgerRef, {
+          studentUid: targetUserId,
+          studentName: String(subData.userName || subData.userEmail || "Member"),
+          pointsDelta: appliedDelta,
+          reason,
+          submissionId,
+          nominationId: null,
+          awardedByUid: auth.token.uid,
+          awardedByEmail: auth.email,
           createdAt: FieldValue.serverTimestamp(),
         });
       }
@@ -132,9 +153,21 @@ export async function POST(request: Request) {
         starsAwarded: effectiveStars,
         delta: appliedDelta,
         newBalance: clampedNewBalance,
+        level: deriveLevel(clampedNewBalance),
         status: targetStatus,
         published: effectivePublished,
       };
+    });
+
+    await writeAuditLog(admin.db, {
+      action: `submission.${targetStatus}`,
+      actorUid: auth.token.uid,
+      actorEmail: auth.email,
+      actorRole: auth.role,
+      targetType: "submission",
+      targetId: submissionId,
+      summary: `${targetStatus} submission for ${result.userName} (${result.delta >= 0 ? "+" : ""}${result.delta} stars)`,
+      meta: { starsAwarded: result.starsAwarded, published: result.published },
     });
 
     return NextResponse.json({ ok: true, result });

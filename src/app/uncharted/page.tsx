@@ -2,7 +2,6 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
 import { ArrowUpRight, Loader2 } from "lucide-react";
 import {
   collection,
@@ -12,6 +11,7 @@ import {
   where,
 } from "firebase/firestore";
 import { AppShell } from "@/components/AppShell";
+import { StudioCard } from "@/components/StudioCard";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { getFirebaseClient } from "@/lib/firebase-client";
 import { RESEARCH_STATUS_OPTIONS, unchartedSchema } from "@/lib/validation";
@@ -68,17 +68,15 @@ export default function UnchartedPage() {
     const unsub = onSnapshot(
       q,
       (snap) => {
-        const docs = snap.docs.map((d) => ({
-          id: d.id,
-          ...(d.data() as Omit<SubmissionDoc<UnchartedPayload>, "id">),
-        }));
-        setShowcase(docs);
+        setShowcase(
+          snap.docs.map((d) => ({
+            id: d.id,
+            ...(d.data() as Omit<SubmissionDoc<UnchartedPayload>, "id">),
+          }))
+        );
         setShowcaseLoading(false);
       },
-      (err) => {
-        console.warn("[Uncharted] showcase listener warning:", err.message);
-        setShowcaseLoading(false);
-      }
+      () => setShowcaseLoading(false)
     );
 
     return () => unsub();
@@ -122,9 +120,11 @@ export default function UnchartedPage() {
       return;
     }
 
-    if (!isConfigured) {
+    if (!isConfigured || !user) {
       setSubmitError(
-        "You're in preview mode right now. Connect Firebase in .env.local to actually send your paper for review."
+        isConfigured
+          ? "Please sign in with your college email before submitting."
+          : "You are in preview mode. Connect Firebase to send submissions for review."
       );
       return;
     }
@@ -133,7 +133,7 @@ export default function UnchartedPage() {
     try {
       const token = await getIdToken();
       if (!token) {
-        setSubmitError("You were signed out. Please sign in again.");
+        setSubmitError("Please sign in again and try sending.");
         return;
       }
 
@@ -151,13 +151,13 @@ export default function UnchartedPage() {
 
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setSubmitError(data.error || "Something went wrong. Please try again.");
+        setSubmitError(data.error || "Could not send your submission. Please try again.");
         return;
       }
 
       setSubmittedId(String(data.id || "submitted"));
     } catch {
-      setSubmitError("Network issue while sending. Please try again.");
+      setSubmitError("Could not reach the server. Please try again.");
     } finally {
       setSubmitting(false);
     }
@@ -165,87 +165,70 @@ export default function UnchartedPage() {
 
   return (
     <AppShell>
-      <motion.div
-        initial={{ opacity: 0, y: 14 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.45 }}
-        className="space-y-10 max-w-4xl mx-auto"
-      >
-        <header className="space-y-2.5">
-          <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-ink-primary">
-            Uncharted
+      <div className="space-y-8 max-w-3xl mx-auto">
+        <header className="space-y-2 border-b border-white/[0.08] pb-5">
+          <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#F4F6FC] flex items-center gap-2.5">
+            <span aria-hidden="true">🔭</span>
+            <span>Uncharted</span>
           </h1>
-          <p className="text-sm sm:text-base text-ink-secondary max-w-xl leading-relaxed">
-            Share your research papers, ongoing projects, or early ideas with
-            the club. Approved work earns SynapStars.
+          <p className="text-sm sm:text-base text-[#A8B0C8] max-w-2xl">
+            Deep dives, research papers, and rabbit-hole explorations written by students.
           </p>
         </header>
 
-        {/* Clean tabs */}
-        <div className="flex items-center gap-6 border-b border-white/[0.08]">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => setActiveTab("submit")}
             className={cn(
-              "relative pb-3 text-sm font-medium transition",
+              "rounded-full px-4 py-2 text-sm font-medium border transition",
               activeTab === "submit"
-                ? "text-ink-primary"
-                : "text-[#8C96B8] hover:text-ink-primary"
+                ? "border-[#00F2FE]/50 bg-[#00F2FE]/12 text-[#F4F6FC] shadow-[0_0_20px_rgba(0,242,254,0.18)]"
+                : "border-white/[0.09] bg-white/[0.03] text-[#A8B0C8] hover:text-[#F4F6FC] hover:border-white/[0.2]"
             )}
           >
-            Share your research
-            {activeTab === "submit" && (
-              <span className="absolute bottom-0 left-0 right-0 h-[2px] rounded-full bg-cyan-synapse" />
-            )}
+            ✍️ Submit research
           </button>
           <button
             type="button"
             onClick={() => setActiveTab("showcase")}
             className={cn(
-              "relative pb-3 text-sm font-medium transition",
+              "rounded-full px-4 py-2 text-sm font-medium border transition",
               activeTab === "showcase"
-                ? "text-ink-primary"
-                : "text-[#8C96B8] hover:text-ink-primary"
+                ? "border-[#00F2FE]/50 bg-[#00F2FE]/12 text-[#F4F6FC] shadow-[0_0_20px_rgba(0,242,254,0.18)]"
+                : "border-white/[0.09] bg-white/[0.03] text-[#A8B0C8] hover:text-[#F4F6FC] hover:border-white/[0.2]"
             )}
           >
-            Published papers{" "}
-            {showcase.length > 0 && (
-              <span className="text-xs text-[#8C96B8] ml-1 tabular-nums">
-                ({showcase.length})
-              </span>
-            )}
-            {activeTab === "showcase" && (
-              <span className="absolute bottom-0 left-0 right-0 h-[2px] rounded-full bg-cyan-synapse" />
-            )}
+            📚 Published ({showcase.length})
           </button>
         </div>
 
         {activeTab === "submit" ? (
           submittedId ? (
-            <div className="frost-surface rounded-2xl p-8 space-y-4">
-              <h2 className="font-display text-2xl font-semibold text-ink-primary">
-                Got it!
+            <StudioCard accent="cyan" lift={false} className="p-7 space-y-4">
+              <h2 className="font-display text-xl font-bold text-[#F4F6FC]">
+                Got it! Your research is in 🎉
               </h2>
-              <p className="text-sm sm:text-base text-ink-secondary leading-relaxed max-w-xl">
-                Your work is with the Synaptron team. You&apos;ll get your
-                SynapStars once we check it.
+              <p className="text-sm text-[#A8B0C8] leading-relaxed">
+                Sent! Check <strong className="text-[#F4F6FC]">My Submissions</strong> in your dashboard for Mentor comments, status updates, and SynapStars once approved.
               </p>
-              <p className="text-xs text-[#8C96B8]">Reference: {submittedId}</p>
-              <div className="flex flex-wrap items-center gap-3 pt-2">
-                <Link href="/home#my-submissions" className="btn-synapse">
-                  See status on Home
+              <p className="text-xs text-[#7D85A0]">Reference: {submittedId}</p>
+              <div className="flex flex-wrap gap-3 pt-1">
+                <Link href="/home#my-submissions" className="btn-primary">
+                  Track status
                 </Link>
-                <button type="button" onClick={resetForm} className="btn-ghost">
-                  Share another
+                <button type="button" onClick={resetForm} className="btn-secondary">
+                  Submit another
                 </button>
               </div>
-            </div>
+            </StudioCard>
           ) : (
-            <form
-              onSubmit={handleSubmit}
-              className="frost-surface rounded-2xl p-6 sm:p-8 space-y-6"
-              noValidate
-            >
+            <StudioCard accent="cyan" lift={false}>
+              <form
+                onSubmit={handleSubmit}
+                className="p-6 sm:p-8 space-y-5"
+                noValidate
+              >
               {submitError && (
                 <div
                   role="alert"
@@ -257,16 +240,16 @@ export default function UnchartedPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 <div className="sm:col-span-2 space-y-1.5">
-                  <label htmlFor="u-title" className="block text-sm font-medium text-ink-primary">
-                    Title of your research
+                  <label htmlFor="u-title" className="block text-sm font-medium text-[#F3F4F6]">
+                    Title
                   </label>
                   <input
                     id="u-title"
                     type="text"
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
-                    placeholder="What's your paper or study called?"
-                    className="synapse-input"
+                    placeholder="What is your research or exploration about?"
+                    className="surface-input"
                     required
                   />
                   {fieldErrors.title && (
@@ -275,7 +258,7 @@ export default function UnchartedPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="u-author" className="block text-sm font-medium text-ink-primary">
+                  <label htmlFor="u-author" className="block text-sm font-medium text-[#F3F4F6]">
                     Author
                   </label>
                   <input
@@ -284,7 +267,7 @@ export default function UnchartedPage() {
                     value={author}
                     onChange={(e) => setAuthor(e.target.value)}
                     placeholder="Your name"
-                    className="synapse-input"
+                    className="surface-input"
                     required
                   />
                   {fieldErrors.author && (
@@ -293,25 +276,21 @@ export default function UnchartedPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="u-coauthors" className="block text-sm font-medium text-ink-primary">
-                    Co-author(s){" "}
-                    <span className="text-xs font-normal text-[#8C96B8]">(if any)</span>
+                  <label htmlFor="u-coauthors" className="block text-sm font-medium text-[#F3F4F6]">
+                    Co-author(s) <span className="text-xs font-normal text-[#788096]">(optional)</span>
                   </label>
                   <input
                     id="u-coauthors"
                     type="text"
                     value={coAuthors}
                     onChange={(e) => setCoAuthors(e.target.value)}
-                    placeholder="Anyone else who worked on it?"
-                    className="synapse-input"
+                    placeholder="Teammates, if any"
+                    className="surface-input"
                   />
-                  {fieldErrors.coAuthors && (
-                    <p className="text-xs text-rose-300">{fieldErrors.coAuthors}</p>
-                  )}
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="u-date" className="block text-sm font-medium text-ink-primary">
+                  <label htmlFor="u-date" className="block text-sm font-medium text-[#F3F4F6]">
                     Date
                   </label>
                   <input
@@ -319,49 +298,35 @@ export default function UnchartedPage() {
                     type="date"
                     value={date}
                     onChange={(e) => setDate(e.target.value)}
-                    className="synapse-input [color-scheme:dark]"
+                    className="surface-input [color-scheme:dark]"
                     required
                   />
-                  {fieldErrors.date && (
-                    <p className="text-xs text-rose-300">{fieldErrors.date}</p>
-                  )}
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="u-status" className="block text-sm font-medium text-ink-primary">
+                  <label htmlFor="u-status" className="block text-sm font-medium text-[#F3F4F6]">
                     Status
                   </label>
                   <select
                     id="u-status"
                     value={researchStatus}
-                    onChange={(e) =>
-                      setResearchStatus(e.target.value as ResearchStatusOption)
-                    }
-                    className="synapse-input"
-                    required
+                    onChange={(e) => setResearchStatus(e.target.value as ResearchStatusOption)}
+                    className="surface-input"
                   >
                     {RESEARCH_STATUS_OPTIONS.map((opt) => (
-                      <option key={opt} value={opt} className="bg-navy-900">
+                      <option key={opt} value={opt} className="bg-[#12151D]">
                         {opt}
                       </option>
                     ))}
                   </select>
-                  {fieldErrors.researchStatus && (
-                    <p className="text-xs text-rose-300">{fieldErrors.researchStatus}</p>
-                  )}
                 </div>
 
                 <div className="sm:col-span-2 space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
-                    <label htmlFor="u-summary" className="block text-sm font-medium text-ink-primary">
+                    <label htmlFor="u-summary" className="block text-sm font-medium text-[#F3F4F6]">
                       Short summary
                     </label>
-                    <span
-                      className={cn(
-                        "text-xs tabular-nums",
-                        summary.length > 1000 ? "text-rose-300" : "text-[#8C96B8]"
-                      )}
-                    >
+                    <span className="text-xs text-[#788096] tabular-nums">
                       {summary.length} / 1000
                     </span>
                   </div>
@@ -370,8 +335,8 @@ export default function UnchartedPage() {
                     rows={4}
                     value={summary}
                     onChange={(e) => setSummary(e.target.value)}
-                    placeholder="In a few lines, what did you explore or find?"
-                    className="synapse-input resize-y"
+                    placeholder="Summarize what you explored or learned in a few simple lines."
+                    className="surface-input resize-y"
                     required
                   />
                   {fieldErrors.summary && (
@@ -380,16 +345,16 @@ export default function UnchartedPage() {
                 </div>
 
                 <div className="sm:col-span-2 space-y-1.5">
-                  <label htmlFor="u-link" className="block text-sm font-medium text-ink-primary">
-                    Link to your work
+                  <label htmlFor="u-link" className="block text-sm font-medium text-[#F3F4F6]">
+                    Link
                   </label>
                   <input
                     id="u-link"
                     type="url"
                     value={link}
                     onChange={(e) => setLink(e.target.value)}
-                    placeholder="Paste a Google Drive PDF, GitHub, or paper link"
-                    className="synapse-input"
+                    placeholder="Google Drive PDF, GitHub repo, or paper URL"
+                    className="surface-input"
                     required
                   />
                   {fieldErrors.link && (
@@ -399,77 +364,67 @@ export default function UnchartedPage() {
               </div>
 
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4 border-t border-white/[0.08]">
-                <p className="text-xs text-[#9AA4C7]">
-                  The team will check your work and add SynapStars once approved.
+                <p className="text-xs text-[#788096]">
+                  Reviewed by Mentors and Admins. SynapStars are awarded after approval.
                 </p>
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="btn-synapse shrink-0"
-                >
+                <button type="submit" disabled={submitting} className="btn-primary shrink-0">
                   {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
-                  {submitting ? "Sending…" : "Send research"}
+                  {submitting ? "Sending..." : "Submit research ✨"}
                 </button>
               </div>
-            </form>
+              </form>
+            </StudioCard>
           )
+        ) : showcaseLoading ? (
+          <div className="surface-card rounded-2xl p-6 space-y-3 animate-pulse">
+            <div className="h-4 w-1/2 rounded bg-white/[0.06]" />
+            <div className="h-4 w-full rounded bg-white/[0.04]" />
+          </div>
+        ) : showcase.length === 0 ? (
+          <StudioCard accent="cyan" lift={false} className="p-10 text-center space-y-2">
+            <p className="text-2xl" aria-hidden="true">🔭</p>
+            <p className="text-base font-semibold text-[#F4F6FC]">
+              No published papers yet
+            </p>
+            <p className="text-sm text-[#A8B0C8] max-w-md mx-auto">
+              Approved submissions that Admins choose to feature will show up here. Be the first to drop one!
+            </p>
+          </StudioCard>
         ) : (
-          <section>
-            {showcaseLoading ? (
-              <p className="py-10 text-center text-sm text-ink-secondary">
-                Loading papers…
-              </p>
-            ) : showcase.length === 0 ? (
-              <div className="py-14 text-center space-y-2">
-                <p className="font-display text-lg font-medium text-ink-primary">
-                  No published papers yet
-                </p>
-                <p className="text-sm text-ink-secondary max-w-md mx-auto">
-                  Papers approved and featured by the team will show up here.
-                </p>
-              </div>
-            ) : (
-              <div className="divide-y divide-white/[0.08] border-t border-white/[0.08]">
-                {showcase.map((item) => {
-                  const p = item.payload;
-                  return (
-                    <article key={item.id} className="py-6 space-y-2.5">
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#9AA4C7]">
-                        <span className="text-cyan-synapse font-medium">
-                          {p.researchStatus}
-                        </span>
-                        <span className="text-emerald-300 tabular-nums font-medium">
-                          +{item.starsAwarded} stars
-                        </span>
-                      </div>
-                      <h3 className="font-display text-lg font-semibold text-ink-primary">
-                        {p.title}
-                      </h3>
-                      <p className="text-xs text-[#9AA4C7]">
-                        By {p.author}
-                        {p.coAuthors ? ` & ${p.coAuthors}` : ""} ·{" "}
-                        {formatShortDate(p.date)}
-                      </p>
-                      <p className="text-sm text-ink-secondary leading-relaxed">
-                        {p.summary}
-                      </p>
-                      <a
-                        href={p.link}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-sm font-medium text-cyan-synapse hover:underline pt-1"
-                      >
-                        Read paper
-                        <ArrowUpRight className="h-3.5 w-3.5" />
-                      </a>
-                    </article>
-                  );
-                })}
-              </div>
-            )}
-          </section>
+          <div className="surface-card rounded-xl divide-y divide-white/[0.08]">
+            {showcase.map((item) => {
+              const p = item.payload;
+              return (
+                <article key={item.id} className="p-6 space-y-2">
+                  <div className="flex items-center justify-between gap-2 text-xs text-[#A1A7B8]">
+                    <span>{p.researchStatus}</span>
+                    <span className="text-emerald-400 tabular-nums">
+                      +{item.starsAwarded} stars
+                    </span>
+                  </div>
+                  <h3 className="font-display text-lg font-semibold text-[#F3F4F6]">
+                    {p.title}
+                  </h3>
+                  <p className="text-xs text-[#788096]">
+                    {p.author}
+                    {p.coAuthors ? `, ${p.coAuthors}` : ""} · {formatShortDate(p.date)}
+                  </p>
+                  <p className="text-sm text-[#A1A7B8] leading-relaxed">{p.summary}</p>
+                  <a
+                    href={p.link}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-sm font-medium text-sky-400 hover:underline pt-1"
+                  >
+                    Open link
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </a>
+                </article>
+              );
+            })}
+          </div>
         )}
-      </motion.div>
+      </div>
     </AppShell>
   );
 }

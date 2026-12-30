@@ -1,10 +1,14 @@
+export const runtime = "nodejs";
+
 import { NextResponse } from "next/server";
 import { verifyRequestUser } from "@/lib/auth-server";
 import { getFirebaseAdmin } from "@/lib/firebase-admin";
+import { isAdminEmailServer } from "@/lib/env";
+import type { UserRole } from "@/lib/types";
 
 export async function GET(request: Request) {
   const auth = await verifyRequestUser(request, {
-    requireAdmin: true,
+    minRole: "mentor",
     enforceDomain: false,
   });
   if (!auth.ok) return auth.response;
@@ -12,7 +16,7 @@ export async function GET(request: Request) {
   const admin = getFirebaseAdmin();
   if (!admin) {
     return NextResponse.json(
-      { error: "Firebase Admin is not configured." },
+      { error: "Server sign-in is not set up yet." },
       { status: 503 }
     );
   }
@@ -32,23 +36,36 @@ export async function GET(request: Request) {
     const users = usersSnap.docs
       .map((doc) => {
         const d = doc.data();
+        const email = String(d.email || "");
+        const isPrimaryOwner = isAdminEmailServer(email);
+        const role: UserRole = isPrimaryOwner
+          ? "admin"
+          : d.role === "admin"
+            ? "admin"
+            : d.role === "mentor"
+              ? "mentor"
+              : "student";
         return {
           uid: doc.id,
-          email: String(d.email || ""),
-          displayName: String(d.displayName || d.email || "Member"),
+          email,
+          displayName: String(d.displayName || email || "Member"),
           photoURL: (d.photoURL as string | null) ?? null,
-          role: d.role === "admin" ? "admin" : "student",
+          role,
+          isPrimaryOwner,
           synapStars: typeof d.synapStars === "number" ? d.synapStars : 0,
           submissionCount: countMap.get(doc.id) || 0,
         };
       })
-      .sort((a, b) => b.synapStars - a.synapStars || a.displayName.localeCompare(b.displayName));
+      .sort(
+        (a, b) =>
+          b.synapStars - a.synapStars || a.displayName.localeCompare(b.displayName)
+      );
 
     return NextResponse.json({ ok: true, users });
   } catch (error) {
     console.error("[api/admin/users] Error:", error);
     return NextResponse.json(
-      { error: "Failed to load members directory." },
+      { error: "Could not load member list." },
       { status: 500 }
     );
   }

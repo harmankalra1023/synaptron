@@ -4,101 +4,179 @@
 
 :root {
   color-scheme: dark;
-  --bg-base: #040316;
-  --bg-elevated: #070522;
-  --cyan-synapse: #00d9ff;
-  --violet-synapse: #9d4edd;
-  --magenta-synapse: #e040fb;
+  --bg-studio: #060711;
+  --cyan: #00f2fe;
+  --violet: #7c3aed;
+  --magenta: #e81cff;
+  --amber: #fbbf24;
+  --mint: #34d399;
 }
 
 html,
 body {
-  background-color: #040316;
-  color: #f4f7ff;
+  color-scheme: dark;
+  background-color: #060711;
+  color: #f4f6fc;
   min-height: 100%;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
 }
 
-body {
-  background-image:
-    radial-gradient(ellipse 68% 50% at 20% 5%, rgba(0, 217, 255, 0.08), transparent 65%),
-    radial-gradient(ellipse 62% 50% at 84% 15%, rgba(157, 78, 221, 0.09), transparent 65%),
-    radial-gradient(ellipse 60% 45% at 50% 95%, rgba(224, 64, 251, 0.055), transparent 70%);
-  background-attachment: fixed;
+@keyframes auroraDrift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.72;
+  }
+  50% {
+    transform: translate3d(18px, -14px, 0) scale(1.06);
+    opacity: 0.92;
+  }
 }
 
-@keyframes gradientShift {
-  0% {
+@keyframes orbitSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes orbitReverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes floatGentle {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes gradientFlow {
+  0%,
+  100% {
     background-position: 0% 50%;
   }
   50% {
     background-position: 100% 50%;
   }
+}
+
+@keyframes shimmerSweep {
+  0% {
+    transform: translateX(-115%);
+  }
   100% {
-    background-position: 0% 50%;
+    transform: translateX(130%);
   }
 }
 
-@layer components {
-  .frost-surface {
-    background: rgba(12, 14, 38, 0.42);
-    border: 1px solid rgba(255, 255, 255, 0.09);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
+@keyframes typingBounce {
+  0%,
+  80%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.45;
   }
+  40% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}
 
-  .synapse-text {
-    background: linear-gradient(110deg, #00d9ff 0%, #8f6bff 38%, #e040fb 72%, #00d9ff 100%);
-    background-size: 220% 220%;
-    animation: gradientShift 7s ease-in-out infinite;
+.aurora-blob {
+  animation: auroraDrift 14s ease-in-out infinite;
+}
+
+.orbit-slow {
+  animation: orbitSlow 38s linear infinite;
+  transform-origin: center;
+}
+
+.orbit-reverse {
+  animation: orbitReverse 28s linear infinite;
+  transform-origin: center;
+}
+
+.float-gentle {
+  animation: floatGentle 5.5s ease-in-out infinite;
+}
+
+.typing-dot {
+  animation: typingBounce 1.2s ease-in-out infinite;
+}
+
+@layer components {
+  .studio-gradient-text {
+    background: linear-gradient(110deg, #00f2fe 0%, #9b7aff 48%, #e81cff 100%);
+    background-size: 200% 200%;
+    animation: gradientFlow 7s ease-in-out infinite;
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
   }
 
-  .synapse-input {
-    @apply w-full rounded-lg bg-[#05041a]/80 border border-white/[0.12] px-4 py-2.5 text-sm text-ink-primary placeholder:text-[#6B7699] focus:border-cyan-synapse/70 focus:outline-none focus:ring-2 focus:ring-cyan-synapse/20 transition;
+  .surface-card {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
   }
 
-  .btn-synapse {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold text-[#040316] transition duration-200 disabled:opacity-45 disabled:cursor-not-allowed;
-    background: linear-gradient(120deg, #00d9ff 0%, #9d4edd 52%, #e040fb 100%);
+  .surface-input {
+    @apply w-full rounded-xl bg-[#090B1A]/85 border border-white/[0.12] px-4 py-2.5 text-sm text-[#F4F6FC] placeholder:text-[#7B84A3] focus:border-[#00F2FE]/70 focus:outline-none focus:ring-2 focus:ring-[#00F2FE]/20 transition;
+  }
+
+  .btn-primary {
+    @apply relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-xl px-5 py-2.5 text-sm font-semibold text-[#060711] transition duration-200 hover:-translate-y-0.5 disabled:opacity-45 disabled:cursor-not-allowed;
+    background: linear-gradient(115deg, #00f2fe 0%, #8b5cf6 52%, #e81cff 100%);
     background-size: 190% 190%;
-    animation: gradientShift 6s ease-in-out infinite;
-    box-shadow: 0 6px 24px rgba(0, 217, 255, 0.18), 0 4px 20px rgba(224, 64, 251, 0.14);
+    animation: gradientFlow 6s ease-in-out infinite;
+    box-shadow: 0 8px 28px rgba(0, 242, 254, 0.2), 0 4px 20px rgba(232, 28, 255, 0.16);
   }
 
-  .btn-synapse:hover:not(:disabled) {
-    transform: translateY(-1px);
-    box-shadow: 0 8px 30px rgba(0, 217, 255, 0.28), 0 6px 26px rgba(224, 64, 251, 0.22);
+  .btn-primary::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      110deg,
+      transparent 20%,
+      rgba(255, 255, 255, 0.35) 50%,
+      transparent 80%
+    );
+    transform: translateX(-115%);
+    pointer-events: none;
   }
 
-  .btn-synapse:active:not(:disabled) {
-    transform: translateY(0px) scale(0.99);
+  .btn-primary:hover:not(:disabled)::after {
+    animation: shimmerSweep 0.85s ease-out;
   }
 
-  .btn-ghost {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-white/[0.14] bg-white/[0.03] px-4 py-2.5 text-sm font-medium text-ink-primary hover:bg-white/[0.08] hover:border-cyan-synapse/40 transition duration-200 disabled:opacity-45 disabled:cursor-not-allowed;
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-white/[0.14] bg-white/[0.04] backdrop-blur-md px-5 py-2.5 text-sm font-medium text-[#F4F6FC] hover:bg-white/[0.08] hover:border-[#E81CFF]/45 hover:shadow-[0_0_24px_rgba(232,28,255,0.16)] transition duration-200 disabled:opacity-45 disabled:cursor-not-allowed;
+  }
+
+  .btn-accent {
+    @apply btn-primary;
   }
 }
 
-/* Seamless blending of official logo JPEG onto #040316–#070522 deep navy */
-.logo-blend-mask {
-  mix-blend-mode: screen;
-  filter: brightness(1.06) contrast(1.14);
-  -webkit-mask-image: radial-gradient(
-    ellipse 76% 72% at 50% 50%,
-    #000 50%,
-    rgba(0, 0, 0, 0.72) 68%,
-    transparent 96%
-  );
-  mask-image: radial-gradient(
-    ellipse 76% 72% at 50% 50%,
-    #000 50%,
-    rgba(0, 0, 0, 0.72) 68%,
-    transparent 96%
-  );
+/* True transparent PNG logo — crisp subtle ambient glow, zero box or blend hacks */
+.logo-seamless {
+  filter: drop-shadow(0 0 18px rgba(0, 242, 254, 0.22))
+    drop-shadow(0 0 28px rgba(232, 28, 255, 0.16));
 }
 
 ::-webkit-scrollbar {
@@ -107,21 +185,27 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  background: #040316;
+  background: #060711;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(126, 138, 168, 0.3);
+  background: rgba(139, 92, 246, 0.35);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 217, 255, 0.5);
+  background: rgba(0, 242, 254, 0.55);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .synapse-text,
-  .btn-synapse {
+  .aurora-blob,
+  .orbit-slow,
+  .orbit-reverse,
+  .float-gentle,
+  .typing-dot,
+  .studio-gradient-text,
+  .btn-primary,
+  .btn-primary::after {
     animation: none !important;
   }
   *,

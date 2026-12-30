@@ -32,7 +32,7 @@ import {
   isEmailAllowedForDomain,
 } from "@/lib/env";
 import { createGoogleProvider, getFirebaseClient } from "@/lib/firebase-client";
-import type { UserProfile } from "@/lib/types";
+import type { UserProfile, UserRole } from "@/lib/types";
 
 interface AuthContextValue {
   isConfigured: boolean;
@@ -41,7 +41,11 @@ interface AuthContextValue {
   signingIn: boolean;
   user: User | null;
   profile: UserProfile | null;
+  role: UserRole;
   isAdmin: boolean;
+  isMentor: boolean;
+  isMentorOrAdmin: boolean;
+  isPrimaryOwner: boolean;
   synapStars: number;
   pendingCount: number;
   authError: string | null;
@@ -209,7 +213,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               ),
               photoURL: (d.photoURL as string | null) ?? firebaseUser.photoURL ?? null,
               role:
-                d.role === "admin" || optimisticAdmin ? "admin" : "student",
+                optimisticAdmin || d.role === "admin"
+                  ? "admin"
+                  : d.role === "mentor"
+                    ? "mentor"
+                    : "student",
+              isPrimaryOwner: optimisticAdmin,
               synapStars: typeof d.synapStars === "number" ? d.synapStars : 0,
             });
           }
@@ -316,9 +325,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [user]);
 
-  const isAdmin = Boolean(
+  const isPrimaryOwner = Boolean(
     user && isAdminEmailClient(user.email) && user.emailVerified
   );
+  const role: UserRole = isPrimaryOwner
+    ? "admin"
+    : profile?.role === "admin"
+      ? "admin"
+      : profile?.role === "mentor"
+        ? "mentor"
+        : "student";
+  const isAdmin = role === "admin";
+  const isMentor = role === "mentor";
+  const isMentorOrAdmin = role === "mentor" || role === "admin";
 
   const value: AuthContextValue = useMemo(
     () => ({
@@ -328,7 +347,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       signingIn,
       user,
       profile,
+      role,
       isAdmin,
+      isMentor,
+      isMentorOrAdmin,
+      isPrimaryOwner,
       synapStars: profile?.synapStars ?? 0,
       pendingCount,
       authError,
@@ -345,7 +368,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       signingIn,
       user,
       profile,
+      role,
       isAdmin,
+      isMentor,
+      isMentorOrAdmin,
+      isPrimaryOwner,
       pendingCount,
       authError,
       allowedDomain,

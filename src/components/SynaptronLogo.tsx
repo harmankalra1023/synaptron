@@ -1,39 +1,42 @@
 "use client";
 
 import React from "react";
+import Image from "next/image";
 import { cn } from "@/lib/utils";
 
 interface SynaptronLogoProps {
   className?: string;
   size?: "sm" | "md" | "lg" | "hero";
+  priority?: boolean;
   alt?: string;
 }
 
-const sizeMap = {
-  sm: "h-9 w-auto max-w-[140px]",
-  md: "h-14 w-auto max-w-[220px]",
-  lg: "h-24 w-auto max-w-[340px]",
-  hero: "h-44 sm:h-52 w-auto max-w-[440px]",
+const dimensionMap = {
+  sm: { width: 140, height: 93, cls: "h-9 w-auto" },
+  md: { width: 220, height: 147, cls: "h-16 w-auto" },
+  lg: { width: 320, height: 213, cls: "h-28 w-auto" },
+  hero: { width: 520, height: 347, cls: "w-full max-w-[340px] sm:max-w-[400px] lg:max-w-[440px] h-auto" },
 };
 
-/**
- * Renders the official Synaptron logo blended directly into #040316–#070522
- * using mix-blend-screen and a feathered radial alpha mask (no rounded frame
- * or isolated stacking box edge).
- */
 export function SynaptronLogo({
   className,
   size = "md",
-  alt = "Synaptron — Robotics · Research · Innovation",
+  priority = false,
+  alt = "Synaptron — Robotics, Research, Innovation",
 }: SynaptronLogoProps) {
+  const { width, height, cls } = dimensionMap[size];
+
   return (
-    <img
-      src="/images/synaptron-logo.jpg"
+    <Image
+      src="/images/synaptron-logo-transparent.png"
       alt={alt}
+      width={width}
+      height={height}
+      priority={priority}
       draggable={false}
       className={cn(
-        "block object-contain select-none logo-blend-mask pointer-events-none",
-        sizeMap[size],
+        "block object-contain select-none logo-seamless pointer-events-none",
+        cls,
         className
       )}
     />

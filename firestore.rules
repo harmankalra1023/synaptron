@@ -7,86 +7,170 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    function isVerifiedAdmin() {
+    function isOwnerUser(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isPrimaryOwner() {
       return isSignedIn()
         && request.auth.token.email_verified == true
         && request.auth.token.email == "harmankalra1.0.5@gmail.com";
     }
 
-    function isOwner(uid) {
-      return isSignedIn() && request.auth.uid == uid;
+    function userDocExists() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function myRole() {
+      return userDocExists()
+        ? get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role
+        : "student";
+    }
+
+    function isAdmin() {
+      return isPrimaryOwner()
+        || (isSignedIn() && request.auth.token.email_verified == true && (myRole() == "admin" || myRole() == "owner"));
+    }
+
+    function isMentorOrAdmin() {
+      return isAdmin()
+        || (isSignedIn() && request.auth.token.email_verified == true && myRole() == "mentor");
     }
 
     // =========================================================================
     // users/{uid}
-    // - A user can read their own profile. Admin can read all users.
-    // - On create, clients can ONLY write safe fields with role="student" and synapStars=0.
-    // - On update, clients can NEVER modify `synapStars`, `role`, `email`, or `uid`.
-    // - Only verified admin (or Admin SDK) may modify synapStars or role.
+    // - Students read own profile; Mentors/Admins read directory for review/nominations.
+    // - Clients may ONLY create their own profile with role="student", synapStars=0, level="Explorer".
+    // - Clients may NEVER modify role, synapStars, level, email, or uid.
+    // - Privileged updates happen strictly through Firebase Admin SDK API routes.
     // =========================================================================
     match /users/{uid} {
-      allow read: if isOwner(uid) || isVerifiedAdmin();
+      allow read: if isOwnerUser(uid) || isMentorOrAdmin();
 
-      allow create: if isOwner(uid)
+      allow create: if isOwnerUser(uid)
         && request.resource.data.keys().hasOnly([
-          'uid', 'email', 'displayName', 'photoURL', 'role', 'synapStars', 'createdAt', 'updatedAt'
+          'uid', 'email', 'displayName', 'photoURL', 'role', 'synapStars', 'level', 'createdAt', 'updatedAt', 'lastLoginAt'
         ])
         && request.resource.data.uid == uid
         && request.resource.data.role == 'student'
-        && request.resource.data.synapStars == 0;
+        && request.resource.data.synapStars == 0
+        && (!('level' in request.resource.data) || request.resource.data.level == 'Explorer');
 
-      allow update: if isOwner(uid)
+      allow update: if isOwnerUser(uid)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'displayName', 'photoURL', 'updatedAt'
+          'displayName', 'photoURL', 'updatedAt', 'lastLoginAt'
         ])
         && request.resource.data.synapStars == resource.data.synapStars
-        && request.resource.data.role == resource.data.role;
+        && request.resource.data.role == resource.data.role
+        && (!('level' in resource.data) || request.resource.data.level == resource.data.level);
 
       allow delete: if false;
     }
 
     // =========================================================================
-    // submissions/{id}
-    // - Authenticated users can read their own submissions.
-    // - Any authenticated user can read submissions explicitly marked published == true.
-    // - Only verified admin can read all pending/unapproved submissions.
-    // - ALL writes (create/update/delete) MUST go through Next.js API routes using
-    //   Firebase Admin SDK so `status`, `starsAwarded`, and `published` cannot be spoofed.
+    // submissions/{id} (Uncharted research papers & Skunkworks robotics ideas)
+    // - Students read their own submissions + published ones.
+    // - Mentors and Admins read all submissions.
+    // - ALL writes go through Admin SDK server routes.
     // =========================================================================
     match /submissions/{submissionId} {
-      allow read: if isSignedIn() && (
-        resource.data.userId == request.auth.uid
+      allow read: if (isSignedIn() && (resource.data.userId == request.auth.uid || resource.data.authorUid == request.auth.uid))
         || resource.data.published == true
-        || isVerifiedAdmin()
-      );
+        || isMentorOrAdmin();
       allow write: if false;
     }
 
     // =========================================================================
-    // starTransactions/{id}
-    // - Immutable ledger of all SynapStar awards and manual adjustments.
-    // - Readable only by the recipient user or verified admin.
-    // - Writable strictly by Firebase Admin SDK inside atomic transactions.
+    // starTransactions/{id} & synapstars_ledger/{id} (Immutable audit ledgers)
+    // - Readable by the target student and Admins/Owner.
+    // - Writable strictly inside Admin SDK Firestore transactions.
     // =========================================================================
     match /starTransactions/{txId} {
       allow read: if isSignedIn() && (
         resource.data.userId == request.auth.uid
-        || isVerifiedAdmin()
+        || isAdmin()
+      );
+      allow write: if false;
+    }
+
+    match /synapstars_ledger/{entryId} {
+      allow read: if isSignedIn() && (
+        resource.data.studentUid == request.auth.uid
+        || isAdmin()
       );
       allow write: if false;
     }
 
     // =========================================================================
-    // events/{id} (Arena Hackathons & Beacon Club Events)
-    // - Readable by all signed-in users.
-    // - Writable only by verified admin (and normally via Admin SDK API routes).
+    // starNominations/{id} & nominations/{id} (Mentor -> Admin star nominations)
     // =========================================================================
-    match /events/{eventId} {
-      allow read: if isSignedIn();
-      allow create, update, delete: if isVerifiedAdmin();
+    match /starNominations/{nominationId} {
+      allow read: if isMentorOrAdmin();
+      allow write: if false;
     }
 
-    // Deny everything else by default.
+    match /nominations/{nominationId} {
+      allow read: if isMentorOrAdmin();
+      allow write: if false;
+    }
+
+    // =========================================================================
+    // doubts/{id} (Escalated from "Ask Synaptron" chatbot to Mentors)
+    // =========================================================================
+    match /doubts/{doubtId} {
+      allow read: if (isSignedIn() && (resource.data.userId == request.auth.uid || resource.data.studentUid == request.auth.uid))
+        || isMentorOrAdmin();
+      allow write: if false;
+    }
+
+    // =========================================================================
+    // faqs/{id} (Chatbot knowledge base & Global Search)
+    // =========================================================================
+    match /faqs/{faqId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // =========================================================================
+    // events/{id} (Beacon workshops/events & Arena hackathons)
+    // =========================================================================
+    match /events/{eventId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // =========================================================================
+    // arena_links/{id} (HackathonFinder & Arena portal links)
+    // =========================================================================
+    match /arena_links/{linkId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // =========================================================================
+    // team/{id} & roster/{docId} (Official 23-member Avengers roster)
+    // =========================================================================
+    match /team/{memberId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /roster/{docId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // =========================================================================
+    // audit_logs/{id} (Admin activity trail: roles, deletions, approvals, stars)
+    // - Readable strictly by Admins/Owner; writable strictly by Admin SDK.
+    // =========================================================================
+    match /audit_logs/{logId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    // Deny everything else by default
     match /{document=**} {
       allow read, write: if false;
     }

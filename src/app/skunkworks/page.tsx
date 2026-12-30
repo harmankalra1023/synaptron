@@ -2,7 +2,6 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
 import { ArrowUpRight, Loader2 } from "lucide-react";
 import {
   collection,
@@ -12,6 +11,7 @@ import {
   where,
 } from "firebase/firestore";
 import { AppShell } from "@/components/AppShell";
+import { StudioCard } from "@/components/StudioCard";
 import { TinkercadPreview } from "@/components/TinkercadPreview";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { getFirebaseClient } from "@/lib/firebase-client";
@@ -21,7 +21,7 @@ import type { SkunkworksPayload, SubmissionDoc } from "@/lib/types";
 import { cn, formatShortDate } from "@/lib/utils";
 
 export default function SkunkworksPage() {
-  const { isConfigured, getIdToken } = useAuth();
+  const { isConfigured, user, getIdToken } = useAuth();
 
   const [activeTab, setActiveTab] = useState<"submit" | "featured">("submit");
   const [ideaPitch, setIdeaPitch] = useState("");
@@ -56,17 +56,15 @@ export default function SkunkworksPage() {
     const unsub = onSnapshot(
       q,
       (snap) => {
-        const docs = snap.docs.map((d) => ({
-          id: d.id,
-          ...(d.data() as Omit<SubmissionDoc<SkunkworksPayload>, "id">),
-        }));
-        setFeatured(docs);
+        setFeatured(
+          snap.docs.map((d) => ({
+            id: d.id,
+            ...(d.data() as Omit<SubmissionDoc<SkunkworksPayload>, "id">),
+          }))
+        );
         setFeaturedLoading(false);
       },
-      (err) => {
-        console.warn("[Skunkworks] featured listener warning:", err.message);
-        setFeaturedLoading(false);
-      }
+      () => setFeaturedLoading(false)
     );
 
     return () => unsub();
@@ -108,9 +106,11 @@ export default function SkunkworksPage() {
       return;
     }
 
-    if (!isConfigured) {
+    if (!isConfigured || !user) {
       setSubmitError(
-        "You're in preview mode right now. Connect Firebase in .env.local to actually send your idea for review."
+        isConfigured
+          ? "Please sign in with your college email before submitting."
+          : "You are in preview mode. Connect Firebase to send robotics ideas for review."
       );
       return;
     }
@@ -119,7 +119,7 @@ export default function SkunkworksPage() {
     try {
       const token = await getIdToken();
       if (!token) {
-        setSubmitError("You were signed out. Please sign in again.");
+        setSubmitError("Please sign in again and try sending.");
         return;
       }
 
@@ -137,13 +137,13 @@ export default function SkunkworksPage() {
 
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setSubmitError(data.error || "Something went wrong. Please try again.");
+        setSubmitError(data.error || "Could not send your idea. Please try again.");
         return;
       }
 
       setSubmittedId(String(data.id || "submitted"));
     } catch {
-      setSubmitError("Network issue while sending. Please try again.");
+      setSubmitError("Could not reach the server. Please try again.");
     } finally {
       setSubmitting(false);
     }
@@ -151,87 +151,70 @@ export default function SkunkworksPage() {
 
   return (
     <AppShell>
-      <motion.div
-        initial={{ opacity: 0, y: 14 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.45 }}
-        className="space-y-10 max-w-4xl mx-auto"
-      >
-        <header className="space-y-2.5">
-          <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-ink-primary">
-            Skunkworks
+      <div className="space-y-8 max-w-3xl mx-auto">
+        <header className="space-y-2 border-b border-white/[0.08] pb-5">
+          <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#F4F6FC] flex items-center gap-2.5">
+            <span aria-hidden="true">🛠️</span>
+            <span>Skunkworks</span>
           </h1>
-          <p className="text-sm sm:text-base text-ink-secondary max-w-xl leading-relaxed">
-            Got a bot, drone, rover, or sensor build in mind? Pitch it here. You
-            can also drop in a Tinkercad link to show how it looks.
+          <p className="text-sm sm:text-base text-[#A8B0C8] max-w-2xl">
+            Hands-on robotics, sensors, and scrappy hardware prototypes in the works.
           </p>
         </header>
 
-        {/* Clean tabs */}
-        <div className="flex items-center gap-6 border-b border-white/[0.08]">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => setActiveTab("submit")}
             className={cn(
-              "relative pb-3 text-sm font-medium transition",
+              "rounded-full px-4 py-2 text-sm font-medium border transition",
               activeTab === "submit"
-                ? "text-ink-primary"
-                : "text-[#8C96B8] hover:text-ink-primary"
+                ? "border-[#E81CFF]/50 bg-[#E81CFF]/12 text-[#F4F6FC] shadow-[0_0_20px_rgba(232,28,255,0.18)]"
+                : "border-white/[0.09] bg-white/[0.03] text-[#A8B0C8] hover:text-[#F4F6FC] hover:border-white/[0.2]"
             )}
           >
-            Pitch an idea
-            {activeTab === "submit" && (
-              <span className="absolute bottom-0 left-0 right-0 h-[2px] rounded-full bg-[#E040FB]" />
-            )}
+            💡 Pitch an idea
           </button>
           <button
             type="button"
             onClick={() => setActiveTab("featured")}
             className={cn(
-              "relative pb-3 text-sm font-medium transition",
+              "rounded-full px-4 py-2 text-sm font-medium border transition",
               activeTab === "featured"
-                ? "text-ink-primary"
-                : "text-[#8C96B8] hover:text-ink-primary"
+                ? "border-[#E81CFF]/50 bg-[#E81CFF]/12 text-[#F4F6FC] shadow-[0_0_20px_rgba(232,28,255,0.18)]"
+                : "border-white/[0.09] bg-white/[0.03] text-[#A8B0C8] hover:text-[#F4F6FC] hover:border-white/[0.2]"
             )}
           >
-            Featured ideas{" "}
-            {featured.length > 0 && (
-              <span className="text-xs text-[#8C96B8] ml-1 tabular-nums">
-                ({featured.length})
-              </span>
-            )}
-            {activeTab === "featured" && (
-              <span className="absolute bottom-0 left-0 right-0 h-[2px] rounded-full bg-[#E040FB]" />
-            )}
+            ⚡ Featured ({featured.length})
           </button>
         </div>
 
         {activeTab === "submit" ? (
           submittedId ? (
-            <div className="frost-surface rounded-2xl p-8 space-y-4">
-              <h2 className="font-display text-2xl font-semibold text-ink-primary">
-                Got it!
+            <StudioCard accent="magenta" lift={false} className="p-7 space-y-4">
+              <h2 className="font-display text-xl font-bold text-[#F4F6FC]">
+                Got it! Your bot idea is in 🤖
               </h2>
-              <p className="text-sm sm:text-base text-ink-secondary leading-relaxed max-w-xl">
-                Your work is with the Synaptron team. You&apos;ll get your
-                SynapStars once we check it.
+              <p className="text-sm text-[#A8B0C8] leading-relaxed">
+                Sent! Check <strong className="text-[#F4F6FC]">My Submissions</strong> in your dashboard for Mentor feedback, status updates, and SynapStars once approved.
               </p>
-              <p className="text-xs text-[#8C96B8]">Reference: {submittedId}</p>
-              <div className="flex flex-wrap items-center gap-3 pt-2">
-                <Link href="/home#my-submissions" className="btn-synapse">
-                  See status on Home
+              <p className="text-xs text-[#7D85A0]">Reference: {submittedId}</p>
+              <div className="flex flex-wrap gap-3 pt-1">
+                <Link href="/home#my-submissions" className="btn-primary">
+                  Track status
                 </Link>
-                <button type="button" onClick={resetForm} className="btn-ghost">
-                  Pitch another idea
+                <button type="button" onClick={resetForm} className="btn-secondary">
+                  Pitch another
                 </button>
               </div>
-            </div>
+            </StudioCard>
           ) : (
-            <form
-              onSubmit={handleSubmit}
-              className="frost-surface rounded-2xl p-6 sm:p-8 space-y-6"
-              noValidate
-            >
+            <StudioCard accent="magenta" lift={false}>
+              <form
+                onSubmit={handleSubmit}
+                className="p-6 sm:p-8 space-y-5"
+                noValidate
+              >
               {submitError && (
                 <div
                   role="alert"
@@ -242,16 +225,16 @@ export default function SkunkworksPage() {
               )}
 
               <div className="space-y-1.5">
-                <label htmlFor="s-pitch" className="block text-sm font-medium text-ink-primary">
-                  Your idea in one line
+                <label htmlFor="s-pitch" className="block text-sm font-medium text-[#F3F4F6]">
+                  Idea pitch
                 </label>
                 <input
                   id="s-pitch"
                   type="text"
                   value={ideaPitch}
                   onChange={(e) => setIdeaPitch(e.target.value)}
-                  placeholder="Give your build a short, catchy name or pitch"
-                  className="synapse-input"
+                  placeholder="Short name or one-line pitch"
+                  className="surface-input"
                   required
                 />
                 {fieldErrors.ideaPitch && (
@@ -260,16 +243,16 @@ export default function SkunkworksPage() {
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="s-problem" className="block text-sm font-medium text-ink-primary">
-                  What problem does it solve?
+                <label htmlFor="s-problem" className="block text-sm font-medium text-[#F3F4F6]">
+                  Problem statement
                 </label>
                 <textarea
                   id="s-problem"
                   rows={3}
                   value={problemStatement}
                   onChange={(e) => setProblemStatement(e.target.value)}
-                  placeholder="Why should we build this?"
-                  className="synapse-input resize-y"
+                  placeholder="What problem does this build solve?"
+                  className="surface-input resize-y"
                   required
                 />
                 {fieldErrors.problemStatement && (
@@ -278,16 +261,16 @@ export default function SkunkworksPage() {
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="s-how" className="block text-sm font-medium text-ink-primary">
-                  How does it work?
+                <label htmlFor="s-how" className="block text-sm font-medium text-[#F3F4F6]">
+                  How it works
                 </label>
                 <textarea
                   id="s-how"
                   rows={4}
                   value={howItWorks}
                   onChange={(e) => setHowItWorks(e.target.value)}
-                  placeholder="Walk us through how the bot senses, thinks, and moves"
-                  className="synapse-input resize-y"
+                  placeholder="Explain simply how the hardware, sensors, and logic fit together."
+                  className="surface-input resize-y"
                   required
                 />
                 {fieldErrors.howItWorks && (
@@ -295,20 +278,16 @@ export default function SkunkworksPage() {
                 )}
               </div>
 
-              {/* Tinkercad showcase */}
-              <div className="rounded-xl border border-cyan-synapse/25 bg-cyan-synapse/[0.04] p-5 space-y-3">
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <label
-                    htmlFor="s-tinkercad"
-                    className="text-sm font-medium text-ink-primary"
-                  >
-                    ★ Tinkercad project showcase
+              <div className="rounded-lg border border-white/[0.1] bg-[#0B0D12]/60 p-4 space-y-3">
+                <div className="flex items-baseline justify-between gap-2">
+                  <label htmlFor="s-tinkercad" className="text-sm font-medium text-[#F3F4F6]">
+                    Tinkercad link
                   </label>
-                  <span className="text-xs text-[#9AA4C7]">Optional</span>
+                  <span className="text-xs text-[#788096]">Optional</span>
                 </div>
-                <p className="text-xs text-ink-secondary">
-                  Got a circuit or 3D model on Tinkercad? Paste your share link
-                  to preview it live right here.
+                <p className="text-xs text-[#A1A7B8]">
+                  Paste a public link from tinkercad.com to preview your circuit
+                  or 3D design inline.
                 </p>
                 <input
                   id="s-tinkercad"
@@ -316,19 +295,18 @@ export default function SkunkworksPage() {
                   value={tinkercadUrl}
                   onChange={(e) => setTinkercadUrl(e.target.value)}
                   placeholder="https://www.tinkercad.com/things/..."
-                  className="synapse-input"
+                  className="surface-input"
                 />
                 {fieldErrors.tinkercadUrl && (
                   <p className="text-xs text-rose-300">{fieldErrors.tinkercadUrl}</p>
                 )}
-
                 {tinkercadUrl.trim() && (
                   <TinkercadPreview url={tinkercadUrl} title={ideaPitch || "Tinkercad preview"} />
                 )}
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="s-hardware" className="block text-sm font-medium text-ink-primary">
+                <label htmlFor="s-hardware" className="block text-sm font-medium text-[#F3F4F6]">
                   Rough hardware list
                 </label>
                 <textarea
@@ -336,8 +314,8 @@ export default function SkunkworksPage() {
                   rows={3}
                   value={roughHardware}
                   onChange={(e) => setRoughHardware(e.target.value)}
-                  placeholder="ESP32, ultrasonic sensor, motors, frame, battery — whatever you think you need"
-                  className="synapse-input resize-y"
+                  placeholder="ESP32, Arduino, sensors, motors, frame, battery..."
+                  className="surface-input resize-y"
                   required
                 />
                 {fieldErrors.roughHardware && (
@@ -346,96 +324,86 @@ export default function SkunkworksPage() {
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="s-fund" className="block text-sm font-medium text-ink-primary">
-                  Budget or parts you need help with{" "}
-                  <span className="text-xs font-normal text-[#8C96B8]">(optional)</span>
+                <label htmlFor="s-fund" className="block text-sm font-medium text-[#F3F4F6]">
+                  Estimated budget or parts needed{" "}
+                  <span className="text-xs font-normal text-[#788096]">(optional)</span>
                 </label>
                 <textarea
                   id="s-fund"
                   rows={2}
                   value={requiredFund}
                   onChange={(e) => setRequiredFund(e.target.value)}
-                  placeholder="Rough cost or lab components you're missing"
-                  className="synapse-input resize-y"
+                  placeholder="Rough cost or parts you need help finding"
+                  className="surface-input resize-y"
                 />
-                {fieldErrors.requiredFund && (
-                  <p className="text-xs text-rose-300">{fieldErrors.requiredFund}</p>
-                )}
               </div>
 
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4 border-t border-white/[0.08]">
-                <p className="text-xs text-[#9AA4C7]">
-                  The team will review your pitch and award SynapStars once checked.
+                <p className="text-xs text-[#788096]">
+                  Only tinkercad.com links are embedded. SynapStars are awarded after approval.
                 </p>
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="btn-synapse shrink-0"
-                >
+                <button type="submit" disabled={submitting} className="btn-primary shrink-0">
                   {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
-                  {submitting ? "Sending…" : "Send idea"}
+                  {submitting ? "Sending..." : "Submit idea 💡"}
                 </button>
               </div>
-            </form>
+              </form>
+            </StudioCard>
           )
+        ) : featuredLoading ? (
+          <div className="surface-card rounded-2xl p-6 space-y-3 animate-pulse">
+            <div className="h-4 w-1/2 rounded bg-white/[0.06]" />
+            <div className="h-4 w-full rounded bg-white/[0.04]" />
+          </div>
+        ) : featured.length === 0 ? (
+          <StudioCard accent="magenta" lift={false} className="p-10 text-center space-y-2">
+            <p className="text-2xl" aria-hidden="true">🤖</p>
+            <p className="text-base font-semibold text-[#F4F6FC]">
+              No featured ideas yet
+            </p>
+            <p className="text-sm text-[#A8B0C8] max-w-md mx-auto">
+              Robotics ideas approved and published by Admins will show up here. Got a prototype in mind? Pitch it!
+            </p>
+          </StudioCard>
         ) : (
-          <section>
-            {featuredLoading ? (
-              <p className="py-10 text-center text-sm text-ink-secondary">
-                Loading ideas…
-              </p>
-            ) : featured.length === 0 ? (
-              <div className="py-14 text-center space-y-2">
-                <p className="font-display text-lg font-medium text-ink-primary">
-                  No featured ideas yet
-                </p>
-                <p className="text-sm text-ink-secondary max-w-md mx-auto">
-                  Robotics ideas approved by the team will be shown here.
-                </p>
-              </div>
-            ) : (
-              <div className="divide-y divide-white/[0.08] border-t border-white/[0.08]">
-                {featured.map((item) => {
-                  const p = item.payload;
-                  const tc = p.tinkercadUrl ? parseTinkercadUrl(p.tinkercadUrl) : null;
-                  return (
-                    <article key={item.id} className="py-6 space-y-2.5">
-                      <div className="flex items-center justify-between gap-2 text-xs text-[#9AA4C7]">
-                        <span>
-                          {item.userName} · {formatShortDate(item.createdAt)}
-                        </span>
-                        <span className="text-emerald-300 font-medium tabular-nums">
-                          +{item.starsAwarded} stars
-                        </span>
-                      </div>
-                      <h3 className="font-display text-lg font-semibold text-ink-primary">
-                        {p.ideaPitch}
-                      </h3>
-                      <p className="text-sm text-ink-secondary leading-relaxed">
-                        {p.problemStatement}
-                      </p>
-                      <p className="text-xs text-[#9AA4C7]">
-                        Hardware: <span className="text-ink-secondary">{p.roughHardware}</span>
-                      </p>
-                      {tc?.isValid && tc.openUrl && (
-                        <a
-                          href={tc.openUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-sm font-medium text-cyan-synapse hover:underline pt-1"
-                        >
-                          Open on Tinkercad
-                          <ArrowUpRight className="h-3.5 w-3.5" />
-                        </a>
-                      )}
-                    </article>
-                  );
-                })}
-              </div>
-            )}
-          </section>
+          <div className="surface-card rounded-xl divide-y divide-white/[0.08]">
+            {featured.map((item) => {
+              const p = item.payload;
+              const tc = p.tinkercadUrl ? parseTinkercadUrl(p.tinkercadUrl) : null;
+              return (
+                <article key={item.id} className="p-6 space-y-2">
+                  <div className="flex items-center justify-between gap-2 text-xs text-[#A1A7B8]">
+                    <span>
+                      {item.userName} · {formatShortDate(item.createdAt)}
+                    </span>
+                    <span className="text-emerald-400 tabular-nums">
+                      +{item.starsAwarded} stars
+                    </span>
+                  </div>
+                  <h3 className="font-display text-lg font-semibold text-[#F3F4F6]">
+                    {p.ideaPitch}
+                  </h3>
+                  <p className="text-sm text-[#A1A7B8] leading-relaxed">{p.problemStatement}</p>
+                  <p className="text-xs text-[#788096]">
+                    Hardware: <span className="text-[#A1A7B8]">{p.roughHardware}</span>
+                  </p>
+                  {tc?.isValid && tc.openUrl && (
+                    <a
+                      href={tc.openUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-sm font-medium text-sky-400 hover:underline pt-1"
+                    >
+                      Open on Tinkercad
+                      <ArrowUpRight className="h-3.5 w-3.5" />
+                    </a>
+                  )}
+                </article>
+              );
+            })}
+          </div>
         )}
-      </motion.div>
+      </div>
     </AppShell>
   );
 }
