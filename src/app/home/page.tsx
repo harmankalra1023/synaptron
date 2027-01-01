@@ -318,7 +318,7 @@ export default function HomePage() {
                     <ArrowUpRight className="h-4 w-4 text-[#7B84A3] group-hover:text-[#A78BFA] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
                   </h3>
                   <p className="text-sm text-[#B8C0DC] leading-relaxed">
-                    Meet the 23 real humans running the show — 11 Core Team &amp; 12 BUILDBOX Team.
+                    Meet the 24 real humans running the show — Core Team &amp; BUILDBOX Team.
                   </p>
                 </div>
               </StudioCard>

@@ -65,7 +65,7 @@ export function getMissingAdminFirebaseKeys(): string[] {
 }
 
 export function getAllowedCollegeDomain(): string {
-  return (process.env.NEXT_PUBLIC_ALLOWED_COLLEGE_DOMAIN || "")
+  return (process.env.NEXT_PUBLIC_ALLOWED_COLLEGE_DOMAIN || "iiitr.ac.in")
     .trim()
     .toLowerCase()
     .replace(/^@/, "");

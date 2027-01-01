@@ -7,7 +7,7 @@ const ORBIT_PILLS = [
   { label: "🤖 Robotics", className: "top-6 left-2 sm:left-4", delay: "0s" },
   { label: "🔬 Research", className: "top-8 right-2 sm:right-4", delay: "1.1s" },
   { label: "⚡ Late-Night Builds", className: "bottom-8 left-0 sm:left-2", delay: "2.2s" },
-  { label: "🚀 23 Makers", className: "bottom-6 right-2 sm:right-6", delay: "0.6s" },
+  { label: "🚀 24 Makers", className: "bottom-6 right-2 sm:right-6", delay: "0.6s" },
 ];
 
 /**
