@@ -19,10 +19,10 @@ interface SearchResult {
 
 const STATIC_PAGES: SearchResult[] = [
   { id: "p-home", group: "Pages", title: "Home", subtitle: "Club overview and SynapStars", href: "/home" },
-  { id: "p-uncharted", group: "Pages", title: "Uncharted", subtitle: "Research papers and technical explorations", href: "/uncharted" },
-  { id: "p-skunkworks", group: "Pages", title: "Skunkworks", subtitle: "Robotics and hardware build ideas", href: "/skunkworks" },
-  { id: "p-arena", group: "Pages", title: "Arena", subtitle: "Coding/competition hub and HackathonFinder", href: "/arena" },
-  { id: "p-beacon", group: "Pages", title: "Beacon", subtitle: "Upcoming club events, workshops, and deadlines", href: "/beacon" },
+  { id: "p-uncharted", group: "Pages", title: "Research", subtitle: "Research papers and technical explorations", href: "/uncharted" },
+  { id: "p-skunkworks", group: "Pages", title: "Robotics Lab", subtitle: "Robotics and hardware build ideas", href: "/skunkworks" },
+  { id: "p-arena", group: "Pages", title: "Hackathons", subtitle: "Coding/competition hub and HackathonFinder", href: "/arena" },
+  { id: "p-beacon", group: "Pages", title: "Events", subtitle: "Upcoming club events, workshops, and deadlines", href: "/beacon" },
   { id: "p-avengers", group: "Pages", title: "Avengers", subtitle: "23-member Synaptron team roster", href: "/avengers" },
 ];
 
@@ -85,7 +85,7 @@ export function GlobalSearchModal({
             const isU = data.type === "uncharted";
             return {
               id: d.id,
-              type: isU ? "Uncharted" : "Skunkworks",
+              type: isU ? "Research" : "Robotics Lab",
               title: String(isU ? data.payload?.title : data.payload?.ideaPitch || "Submission"),
               author: String(data.userName || data.payload?.author || "Student"),
             };

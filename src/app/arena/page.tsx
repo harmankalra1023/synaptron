@@ -127,7 +127,7 @@ export default function ArenaPage() {
         <header className="space-y-2 border-b border-white/[0.08] pb-5">
           <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#F4F6FC] flex items-center gap-2.5">
             <span aria-hidden="true">🏆</span>
-            <span>Arena</span>
+            <span>Hackathons</span>
           </h1>
           <p className="text-sm sm:text-base text-[#A8B0C8] max-w-2xl">
             Coding battles, problem sprints, and quick links to live hackathons via HackathonFinder.

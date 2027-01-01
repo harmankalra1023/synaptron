@@ -131,7 +131,7 @@ export default function BeaconPage() {
           <div className="space-y-2">
             <div className="flex items-center gap-3">
               <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#F4F6FC]">
-                📡 Beacon
+                📡 Events
               </h1>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-[#34D399]/35 bg-[#34D399]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#34D399]">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#34D399] animate-pulse" />
@@ -212,7 +212,7 @@ export default function BeaconPage() {
                 💡 Suggest a Workshop
               </button>
               <Link href="/skunkworks" className="btn-secondary text-xs sm:text-sm py-2.5 px-4">
-                🛠️ Peek at Skunkworks
+                🛠️ Peek at Robotics Lab
               </Link>
             </div>
           </StudioCard>

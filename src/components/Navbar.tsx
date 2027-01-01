@@ -13,10 +13,10 @@ import { cn, getInitials, shortenUid } from "@/lib/utils";
 
 const NAV_LINKS = [
   { href: "/home", label: "Home" },
-  { href: "/uncharted", label: "Uncharted" },
-  { href: "/skunkworks", label: "Skunkworks" },
-  { href: "/arena", label: "Arena" },
-  { href: "/beacon", label: "Beacon" },
+  { href: "/uncharted", label: "Research" },
+  { href: "/skunkworks", label: "Robotics Lab" },
+  { href: "/arena", label: "Hackathons" },
+  { href: "/beacon", label: "Events" },
   { href: "/avengers", label: "Avengers" },
 ];
 

@@ -203,7 +203,7 @@ export default function SkunkworksPage() {
         <header className="space-y-2 border-b border-white/[0.08] pb-5">
           <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#F4F6FC] flex items-center gap-2.5">
             <span aria-hidden="true">🛠️</span>
-            <span>Skunkworks</span>
+            <span>Robotics Lab</span>
           </h1>
           <p className="text-sm sm:text-base text-[#A8B0C8] max-w-2xl">
             Hands-on robotics, sensors, and scrappy hardware prototypes in the works.
@@ -248,7 +248,7 @@ export default function SkunkworksPage() {
                   {submittedSnapshot?.ideaPitch || "Idea submitted"}
                 </h2>
                 <p className="text-xs text-[#9CA6C4]">
-                  🛠️ Skunkworks · Reference: {submittedId}
+                  🛠️ Robotics Lab · Reference: {submittedId}
                 </p>
               </div>
 
@@ -508,7 +508,7 @@ export default function SkunkworksPage() {
               </StudioCard>
             ) : myIdeas.length === 0 ? (
               <StudioCard accent="magenta" lift={false} className="p-5 text-sm text-[#A8B0C8]">
-                You haven&apos;t pitched any Skunkworks ideas yet.
+                You haven&apos;t pitched any Robotics Lab ideas yet.
               </StudioCard>
             ) : (
               <StudioCard accent="magenta" lift={false} className="divide-y divide-white/[0.08]">
@@ -516,7 +516,7 @@ export default function SkunkworksPage() {
                   <article key={item.id} className="p-5 space-y-1.5">
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                       <span className="text-[#9CA6C4]">
-                        🛠️ Skunkworks · {formatShortDate(item.createdAt)}
+                        🛠️ Robotics Lab · {formatShortDate(item.createdAt)}
                       </span>
                       <span
                         className={cn(

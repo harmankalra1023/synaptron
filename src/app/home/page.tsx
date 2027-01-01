@@ -217,7 +217,7 @@ export default function HomePage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {/* 1. Uncharted */}
+            {/* 1. Research */}
             <Link href="/uncharted" className="block h-full">
               <StudioCard accent="cyan" className="h-full p-6 flex flex-col justify-between min-h-[210px]">
                 <SectionArt kind="uncharted" />
@@ -226,17 +226,17 @@ export default function HomePage() {
                 </span>
                 <div className="pt-8 space-y-1.5">
                   <h3 className="font-display text-xl font-bold text-[#F4F6FC] flex items-center justify-between">
-                    Uncharted
+                    Research
                     <ArrowUpRight className="h-4 w-4 text-[#7B84A3] group-hover:text-[#00F2FE] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
                   </h3>
                   <p className="text-sm text-[#B8C0DC] leading-relaxed">
-                    Deep dives, research papers, and rabbit-hole explorations written by students.
+                    Deep dives, research papers, and technical explorations written by students.
                   </p>
                 </div>
               </StudioCard>
             </Link>
 
-            {/* 2. Skunkworks */}
+            {/* 2. Robotics Lab */}
             <Link href="/skunkworks" className="block h-full">
               <StudioCard accent="magenta" className="h-full p-6 flex flex-col justify-between min-h-[210px]">
                 <SectionArt kind="skunkworks" />
@@ -245,7 +245,7 @@ export default function HomePage() {
                 </span>
                 <div className="pt-8 space-y-1.5">
                   <h3 className="font-display text-xl font-bold text-[#F4F6FC] flex items-center justify-between">
-                    Skunkworks
+                    Robotics Lab
                     <ArrowUpRight className="h-4 w-4 text-[#7B84A3] group-hover:text-[#E81CFF] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
                   </h3>
                   <p className="text-sm text-[#B8C0DC] leading-relaxed">
@@ -255,7 +255,7 @@ export default function HomePage() {
               </StudioCard>
             </Link>
 
-            {/* 3. Arena */}
+            {/* 3. Hackathons */}
             <Link href="/arena" className="block h-full">
               <StudioCard accent="amber" className="h-full p-6 flex flex-col justify-between min-h-[210px]">
                 <SectionArt kind="arena" />
@@ -264,7 +264,7 @@ export default function HomePage() {
                 </span>
                 <div className="pt-8 space-y-1.5">
                   <h3 className="font-display text-xl font-bold text-[#F4F6FC] flex items-center justify-between">
-                    Arena
+                    Hackathons
                     <ArrowUpRight className="h-4 w-4 text-[#7B84A3] group-hover:text-[#FBBF24] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
                   </h3>
                   <p className="text-sm text-[#B8C0DC] leading-relaxed">
@@ -274,7 +274,7 @@ export default function HomePage() {
               </StudioCard>
             </Link>
 
-            {/* 4. Beacon */}
+            {/* 4. Events */}
             <Link href="/beacon" className="block h-full">
               <StudioCard accent="mint" className="h-full p-6 flex flex-col justify-between min-h-[210px]">
                 <SectionArt kind="beacon" />
@@ -283,7 +283,7 @@ export default function HomePage() {
                 </span>
                 <div className="pt-8 space-y-1.5">
                   <h3 className="font-display text-xl font-bold text-[#F4F6FC] flex items-center justify-between">
-                    Beacon
+                    Events
                     <ArrowUpRight className="h-4 w-4 text-[#7B84A3] group-hover:text-[#34D399] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
                   </h3>
                   <p className="text-sm text-[#B8C0DC] leading-relaxed">
@@ -528,14 +528,14 @@ export default function HomePage() {
               className="p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
             >
               <p className="text-sm text-[#B8C0DC]">
-                Nothing submitted yet! Drop your first paper in Uncharted or a build idea in Skunkworks.
+                Nothing submitted yet! Drop your first paper in Research or a build idea in Robotics Lab.
               </p>
               <div className="flex items-center gap-3 shrink-0">
                 <Link href="/uncharted" className="btn-secondary text-xs py-2 px-3.5">
-                  🔭 Uncharted
+                  🔭 Research
                 </Link>
                 <Link href="/skunkworks" className="btn-secondary text-xs py-2 px-3.5">
-                  🛠️ Skunkworks
+                  🛠️ Robotics Lab
                 </Link>
               </div>
             </StudioCard>
@@ -561,7 +561,7 @@ export default function HomePage() {
                   >
                     <div className="space-y-1 min-w-0">
                       <p className="text-xs text-[#9CA6C4] flex flex-wrap items-center gap-2">
-                        <span>{isU ? "🔭 Uncharted" : "🛠️ Skunkworks"} · {formatShortDate(sub.createdAt)}</span>
+                        <span>{isU ? "🔭 Research" : "🛠️ Robotics Lab"} · {formatShortDate(sub.createdAt)}</span>
                         {hasUpdate && (
                           <span className="inline-flex items-center gap-1 rounded-full bg-[#00F2FE]/15 border border-[#00F2FE]/40 px-2 py-0.5 text-[10px] font-semibold text-[#00F2FE]">
                             <span className="h-1.5 w-1.5 rounded-full bg-[#00F2FE] animate-pulse" />
@@ -632,7 +632,7 @@ export default function HomePage() {
             <StudioCard accent="violet" lift={false} className="p-6 text-sm text-[#B8C0DC]">
               No doubts or workshop suggestions yet. Ask a Mentor via{" "}
               <strong className="text-[#F4F6FC]">Ask Synaptron</strong> or suggest a topic on{" "}
-              <Link href="/beacon" className="text-[#00F2FE] hover:underline">Beacon</Link>.
+              <Link href="/beacon" className="text-[#00F2FE] hover:underline">Events</Link>.
             </StudioCard>
           ) : (
             <StudioCard accent="violet" lift={false} className="divide-y divide-white/[0.08]">

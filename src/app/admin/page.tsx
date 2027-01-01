@@ -110,7 +110,7 @@ function SubmissionCard({
         <div className="space-y-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2 text-xs text-[#A1A7B8]">
             <span className="font-medium text-sky-400">
-              {isU ? "Uncharted" : "Skunkworks"}
+              {isU ? "Research" : "Robotics Lab"}
             </span>
             <span>·</span>
             <span
@@ -948,9 +948,9 @@ function PanelInner() {
                 onChange={(e) => setEvCategory(e.target.value as EventCategory)}
                 className="surface-input text-xs"
               >
-                <option value="club_event" className="bg-[#12151D]">Club Event (Beacon)</option>
-                <option value="college_hackathon" className="bg-[#12151D]">College Hackathon (Arena)</option>
-                <option value="national_hackathon" className="bg-[#12151D]">National Hackathon (Arena)</option>
+                <option value="club_event" className="bg-[#12151D]">Club Event (Events)</option>
+                <option value="college_hackathon" className="bg-[#12151D]">College Hackathon (Hackathons)</option>
+                <option value="national_hackathon" className="bg-[#12151D]">National Hackathon (Hackathons)</option>
               </select>
               <input value={evTitle} onChange={(e) => setEvTitle(e.target.value)} placeholder="Title" className="surface-input text-xs" required />
               <div className="grid grid-cols-2 gap-2">

@@ -217,7 +217,7 @@ export default function UnchartedPage() {
         <header className="space-y-2 border-b border-white/[0.08] pb-5">
           <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#F4F6FC] flex items-center gap-2.5">
             <span aria-hidden="true">🔭</span>
-            <span>Uncharted</span>
+            <span>Research</span>
           </h1>
           <p className="text-sm sm:text-base text-[#A8B0C8] max-w-2xl">
             Deep dives, research papers, and rabbit-hole explorations written by students.
@@ -263,7 +263,7 @@ export default function UnchartedPage() {
                     {submittedSnapshot?.title || "Research submitted"}
                   </h2>
                   <p className="text-xs text-[#9CA6C4]">
-                    🔭 Uncharted · Reference: {submittedId}
+                    🔭 Research · Reference: {submittedId}
                   </p>
                 </div>
               </div>
@@ -526,7 +526,7 @@ export default function UnchartedPage() {
               </StudioCard>
             ) : myIdeas.length === 0 ? (
               <StudioCard accent="cyan" lift={false} className="p-5 text-sm text-[#A8B0C8]">
-                You haven&apos;t submitted any Uncharted research yet.
+                You haven&apos;t submitted any research papers yet.
               </StudioCard>
             ) : (
               <StudioCard accent="cyan" lift={false} className="divide-y divide-white/[0.08]">

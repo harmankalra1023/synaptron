@@ -21,7 +21,7 @@ const WARM_STARTER_CHIPS = [
     query: "I'm a beginner—where do I start?",
   },
   {
-    label: "📡 How do Beacon events work?",
+    label: "📡 How do club events work?",
     query: "How do Beacon events work?",
   },
 ];
