@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 import { FieldValue } from "firebase-admin/firestore";
 import { verifyRequestUser } from "@/lib/auth-server";
 import { getFirebaseAdmin } from "@/lib/firebase-admin";
-import { isAdminEmailServer } from "@/lib/env";
+import { isPrimaryOwnerEmail } from "@/lib/env";
 import { roleUpdateSchema } from "@/lib/validation";
 
 export async function POST(request: Request) {
@@ -46,7 +46,7 @@ export async function POST(request: Request) {
 
   const targetEmail = String(snap.data()?.email || "").toLowerCase();
   // Strictly protect primary Owner account from accidental demotion or removal
-  if (isAdminEmailServer(targetEmail) && role !== "admin") {
+  if (isPrimaryOwnerEmail(targetEmail)) {
     return NextResponse.json(
       { error: "The primary Owner account cannot be changed from Admin." },
       { status: 403 }

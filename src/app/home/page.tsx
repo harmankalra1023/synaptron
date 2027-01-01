@@ -486,6 +486,40 @@ export default function HomePage() {
               </div>
             </div>
 
+            {/* SynapStars Redeemable Perks */}
+            <div className="space-y-3 pt-3 border-t border-white/[0.07]">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <p className="text-sm font-semibold text-[#F4F6FC]">
+                  🎁 Redeem your SynapStars for real perks
+                </p>
+                <p className="text-xs text-[#9CA6C4]">
+                  Build more, unlock official IIIT Raichur merch &amp; club goodies.
+                </p>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {[
+                  { emoji: "🧥", title: "IIIT Raichur Hoodie", sub: "Official campus merch" },
+                  { emoji: "🧴", title: "IIIT Raichur Water Bottle", sub: "Custom club edition" },
+                  { emoji: "🎁", title: "Club Goodies & Merch", sub: "Stickers, tees & more" },
+                ].map((perk) => (
+                  <div
+                    key={perk.title}
+                    className="rounded-xl border border-white/[0.09] bg-white/[0.03] px-4 py-3 flex items-center gap-3 hover:border-[#00F2FE]/40 transition"
+                  >
+                    <span className="text-2xl shrink-0" aria-hidden="true">
+                      {perk.emoji}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-[#F4F6FC] truncate">
+                        {perk.title}
+                      </p>
+                      <p className="text-xs text-[#9CA6C4] truncate">{perk.sub}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
             {/* How to earn pills */}
             <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-white/[0.07]">
               <span className="text-xs text-[#9CA6C4] mr-1">How to earn:</span>

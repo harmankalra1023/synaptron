@@ -6,6 +6,7 @@ import {
   getMissingAdminFirebaseKeys,
   isAdminEmailServer,
   isEmailAllowedForDomain,
+  isPrimaryOwnerEmail,
 } from "@/lib/env";
 import type { UserRole } from "@/lib/types";
 
@@ -101,11 +102,13 @@ export async function verifyRequestUser(
   }
 
   const isPrimaryOwner =
-    isAdminEmailServer(email) && decoded.email_verified === true;
+    isPrimaryOwnerEmail(email) && decoded.email_verified === true;
+  const isAllowlistedAdmin =
+    !isPrimaryOwner && isAdminEmailServer(email) && decoded.email_verified === true;
 
   // Read authoritative role from Firestore users/{uid} (never trust client claims!)
-  let role: UserRole = isPrimaryOwner ? "owner" : "student";
-  if (!isPrimaryOwner && decoded.email_verified === true) {
+  let role: UserRole = isPrimaryOwner ? "owner" : isAllowlistedAdmin ? "admin" : "student";
+  if (!isPrimaryOwner && !isAllowlistedAdmin && decoded.email_verified === true) {
     try {
       const userSnap = await admin.db.collection("users").doc(decoded.uid).get();
       if (userSnap.exists) {

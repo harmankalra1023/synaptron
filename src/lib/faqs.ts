@@ -45,8 +45,8 @@ export const DEFAULT_FAQS: FaqDoc[] = [
     category: "SynapStars",
     question: "What are SynapStars?",
     answer:
-      "SynapStars are simple contribution points—kind of like XP in a game. You earn them when Admins approve your Uncharted research, Skunkworks robotics ideas, or club contributions nominated by Mentors. As your stars grow, you move from Explorer (0) to Builder (25), Innovator (75), and Luminary (150).",
-    keywords: ["synapstars", "stars", "points", "xp", "earn", "reward", "level", "builder", "innovator", "luminary", "explorer"],
+      "SynapStars are simple contribution points—kind of like XP in a game. You earn them when Admins approve your Research, Robotics Lab ideas, or club contributions nominated by Mentors. As your stars grow, you move from Explorer (0) to Builder (25), Innovator (75), and Luminary (150).\n\nPerks: You can redeem SynapStars for official IIIT Raichur hoodies, IIIT Raichur water bottles, and other exclusive club goodies!",
+    keywords: ["synapstars", "stars", "points", "xp", "earn", "reward", "perks", "hoodie", "bottle", "water", "goodies", "merch", "redeem", "level", "builder", "innovator", "luminary", "explorer"],
   },
   {
     id: "default-beacon",

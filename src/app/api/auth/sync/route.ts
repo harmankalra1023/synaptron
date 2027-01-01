@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 import { FieldValue } from "firebase-admin/firestore";
 import { verifyRequestUser } from "@/lib/auth-server";
 import { getFirebaseAdmin } from "@/lib/firebase-admin";
-import { isAdminEmailServer } from "@/lib/env";
+import { isAdminEmailServer, isPrimaryOwnerEmail } from "@/lib/env";
 import { deriveLevel } from "@/lib/audit";
 import type { UserRole } from "@/lib/types";
 
@@ -33,7 +33,11 @@ export async function POST(request: Request) {
   const profile = await admin.db.runTransaction(async (tx) => {
     const snap = await tx.get(userRef);
     if (!snap.exists) {
-      const role: UserRole = auth.isPrimaryOwner ? "owner" : "student";
+      const role: UserRole = auth.isPrimaryOwner
+        ? "owner"
+        : isAdminEmailServer(email)
+          ? "admin"
+          : "student";
       const created = {
         uid,
         email,
@@ -63,7 +67,7 @@ export async function POST(request: Request) {
     let resolvedRole: UserRole = "student";
     if (auth.isPrimaryOwner || existing.role === "owner") {
       resolvedRole = "owner";
-    } else if (existing.role === "admin") {
+    } else if (existing.role === "admin" || isAdminEmailServer(email)) {
       resolvedRole = "admin";
     } else if (existing.role === "mentor") {
       resolvedRole = "mentor";
@@ -91,7 +95,7 @@ export async function POST(request: Request) {
       role: resolvedRole,
       synapStars: stars,
       level: deriveLevel(stars),
-      isPrimaryOwner: isAdminEmailServer(email),
+      isPrimaryOwner: isPrimaryOwnerEmail(email),
     };
   });
 

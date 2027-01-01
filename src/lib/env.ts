@@ -4,6 +4,8 @@ export const OWNER_EMAIL = (
   .trim()
   .toLowerCase();
 
+export const DEFAULT_ADMIN_EMAILS = ["mc26b1009@iiitr.ac.in"] as const;
+
 export const REQUIRED_CLIENT_FIREBASE_KEYS = [
   "NEXT_PUBLIC_FIREBASE_API_KEY",
   "NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN",
@@ -82,10 +84,18 @@ export function getAdminEmailsServer(): string[] {
   if (process.env.OWNER_EMAIL?.trim()) {
     parsed.push(process.env.OWNER_EMAIL.trim().toLowerCase());
   }
+  for (const e of DEFAULT_ADMIN_EMAILS) {
+    parsed.push(e);
+  }
   if (!parsed.includes(OWNER_EMAIL)) {
     parsed.push(OWNER_EMAIL);
   }
   return Array.from(new Set(parsed));
+}
+
+export function isPrimaryOwnerEmail(email?: string | null): boolean {
+  if (!email) return false;
+  return email.trim().toLowerCase() === OWNER_EMAIL;
 }
 
 export function isAdminEmailClient(email?: string | null): boolean {
