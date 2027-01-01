@@ -140,9 +140,13 @@ export function Navbar() {
                 <Link
                   href="/home#synapstars"
                   title="Your SynapStars"
-                  className="inline-flex items-center gap-1 rounded-full border border-[#FBBF24]/35 bg-[#FBBF24]/10 px-3 py-1.5 text-xs font-semibold text-[#FBBF24] hover:bg-[#FBBF24]/15 transition"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#00F2FE]/35 bg-[#00F2FE]/10 px-3 py-1.5 text-xs font-semibold text-[#F4F6FC] hover:bg-[#00F2FE]/15 transition"
                 >
-                  <span>⭐</span>
+                  <img
+                    src="/images/synapstar-emblem-transparent.png"
+                    alt=""
+                    className="h-4 w-4 object-contain"
+                  />
                   <AnimatedCounter value={synapStars} className="tabular-nums" />
                 </Link>
 

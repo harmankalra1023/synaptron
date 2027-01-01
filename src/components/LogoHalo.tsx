@@ -86,12 +86,12 @@ export function LogoHalo() {
       </svg>
 
       {/* True transparent PNG floats directly over the aurora bloom with ZERO rectangle edge */}
-      <div className="relative z-10 w-[78%] max-w-[330px] pointer-events-none">
+      <div className="relative z-10 w-[82%] max-w-[350px] pointer-events-none">
         <Image
           src="/images/synaptron-logo-transparent.png"
-          alt="Synaptron — Robotics, Research, Innovation"
-          width={793}
-          height={453}
+          alt="Synaptron — Innovate Beyond Imagination · Research Park of IIIT Raichur"
+          width={1379}
+          height={792}
           priority
           draggable={false}
           className="w-full h-auto object-contain logo-seamless pointer-events-none"

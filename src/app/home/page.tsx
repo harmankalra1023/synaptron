@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
@@ -402,30 +403,22 @@ export default function HomePage() {
           <StudioCard accent="amber" lift={false} className="p-6 sm:p-8 space-y-7">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
               <div className="flex items-center gap-5">
-                <div className="relative h-20 w-20 shrink-0 flex items-center justify-center">
+                <div className="relative h-24 w-24 shrink-0 flex items-center justify-center">
                   <div
                     aria-hidden="true"
-                    className="absolute inset-1 rounded-full blur-xl opacity-65"
+                    className="absolute inset-2 rounded-full blur-xl opacity-55"
                     style={{
                       background:
-                        "radial-gradient(circle, rgba(251,191,36,0.5), rgba(232,28,255,0.28) 65%, transparent)",
+                        "radial-gradient(circle, rgba(0,242,254,0.45), rgba(232,28,255,0.32) 65%, transparent)",
                     }}
                   />
-                  <svg viewBox="0 0 80 80" className="relative h-16 w-16" aria-hidden="true">
-                    <defs>
-                      <linearGradient id="starBadgeGrad" x1="0" y1="0" x2="1" y2="1">
-                        <stop offset="0%" stopColor="#FBBF24" />
-                        <stop offset="50%" stopColor="#E81CFF" />
-                        <stop offset="100%" stopColor="#00F2FE" />
-                      </linearGradient>
-                    </defs>
-                    <path
-                      d="M40 8 L49 29 L72 31 L55 46 L60 69 L40 57 L20 69 L25 46 L8 31 L31 29 Z"
-                      fill="url(#starBadgeGrad)"
-                      stroke="rgba(255,255,255,0.4)"
-                      strokeWidth="1.2"
-                    />
-                  </svg>
+                  <Image
+                    src="/images/synapstar-emblem-transparent.png"
+                    alt="SynapStar emblem"
+                    width={896}
+                    height={830}
+                    className="relative h-20 w-20 object-contain drop-shadow-[0_0_16px_rgba(0,242,254,0.35)]"
+                  />
                 </div>
 
                 <div>
